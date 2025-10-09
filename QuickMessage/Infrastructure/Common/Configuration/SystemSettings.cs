@@ -19,4 +19,14 @@ public class SystemSettings
     /// 最大重试次数。
     /// </summary>
     public static int MaxRetryAttempts { get; set; }
+
+    /// <summary>
+    /// 数据中心 ID（用于分布式 ID 生成，0-31）。
+    /// </summary>
+    public static int DataCenterId { get; set; } = 0;
+
+    /// <summary>
+    /// 机器 ID（用于分布式 ID 生成，0-31）。
+    /// </summary>
+    public static int MachineId { get; set; } = 0;
 }
