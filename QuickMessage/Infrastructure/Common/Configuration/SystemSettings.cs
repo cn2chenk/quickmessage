@@ -29,4 +29,14 @@ public class SystemSettings
     /// 机器 ID（用于分布式 ID 生成，0-31）。
     /// </summary>
     public static int MachineId { get; set; } = 0;
+
+    /// <summary>
+    /// 系统加密密钥（AES Key），建议16/24/32字节，生产环境请安全管理。
+    /// </summary>
+    public static string CryptoKey { get; set; } = "QmSysKey2025@AES!";
+
+    /// <summary>
+    /// 系统加密IV（AES IV），建议16字节，生产环境请安全管理。
+    /// </summary>
+    public static string CryptoIV { get; set; } = "QmSysIV2025@AES!";
 }
