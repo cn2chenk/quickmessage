@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using QuickMessage.Models;
+using System.Diagnostics;
 
 namespace QuickMessage.Controllers
 {

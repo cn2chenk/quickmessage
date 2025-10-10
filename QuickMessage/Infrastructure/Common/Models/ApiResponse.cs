@@ -10,7 +10,7 @@ public class ApiResponse
     /// <summary>
     /// 响应ID
     /// </summary>
-    public string Id { get; set; } =string.Empty;
+    public string Id { get; set; } = string.Empty;
 
     /// <summary>
     /// 是否成功
