@@ -13,9 +13,9 @@ namespace QuickMessage.Modules.Identity.Services
         private readonly ILogger<PermissionManager> _logger;
 
         // 权限缓存
-        private List<PermissionDescriptor> _cachedPermissions;
-        private Dictionary<string, PermissionDescriptor> _permissionDictionary;
-        private Dictionary<string, string> _groupDictionary;
+        private List<PermissionDescriptor> _cachedPermissions = new List<PermissionDescriptor>();
+        private Dictionary<string, PermissionDescriptor> _permissionDictionary = new Dictionary<string, PermissionDescriptor>();
+        private Dictionary<string, string> _groupDictionary = new Dictionary<string, string>();
         private readonly object _lockObject = new object();
 
         /// <summary>
@@ -165,7 +165,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 获取指定权限的详细信息
         /// </summary>
-        public PermissionDescriptor GetPermission(string permissionName)
+        public PermissionDescriptor? GetPermission(string permissionName)
         {
             if (string.IsNullOrWhiteSpace(permissionName))
             {

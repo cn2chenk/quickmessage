@@ -53,6 +53,18 @@ namespace QuickMessage.Modules.Identity.Extensions
             // 3. 注册权限服务
             services.AddScoped<IPermissionService, PermissionService>();
 
+            // 4. 注册JWT服务
+            services.AddScoped<IJwtService, JwtService>();
+
+            // 5. 注册JWT服务
+            services.AddScoped<IJwtService, JwtService>();
+
+            // 6. 注册认证服务
+            services.AddScoped<IAuthService, AuthService>();
+
+            // 7. 注册审计日志服务
+            services.AddScoped<IAuditLogService, AuditLogService>();
+
             return services;
         }
     }

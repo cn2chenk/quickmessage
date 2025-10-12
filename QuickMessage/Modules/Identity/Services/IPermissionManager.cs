@@ -45,7 +45,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// </summary>
         /// <param name="permissionName">权限名称</param>
         /// <returns>权限描述信息，不存在则返回 null</returns>
-        PermissionDescriptor GetPermission(string permissionName);
+        PermissionDescriptor? GetPermission(string permissionName);
 
         /// <summary>
         /// 刷新权限缓存

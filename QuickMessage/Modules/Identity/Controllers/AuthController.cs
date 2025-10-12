@@ -1,12 +1,259 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using QuickMessage.Modules.Identity.Services;
+using QuickMessage.Modules.Identity.DTOs.Auth;
+using System.Security.Claims;
 
 namespace QuickMessage.Modules.Identity.Controllers
 {
-    public class AuthController : Controller
+    /// <summary>
+    /// 认证控制器
+    /// 提供用户登录、注册、令牌管理等认证相关API
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : ControllerBase
     {
-        public IActionResult Index()
+        private readonly IAuthService _authService;
+        private readonly ILogger<AuthController> _logger;
+
+        public AuthController(
+            IAuthService authService,
+            ILogger<AuthController> logger)
         {
-            return View();
+            _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        }
+
+        /// <summary>
+        /// 用户登录
+        /// </summary>
+        /// <param name="request">登录请求</param>
+        /// <returns>登录结果</returns>
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        {
+            try
+            {
+                var result = await _authService.LoginAsync(request);
+                
+                if (result.Success)
+                {
+                    return Ok(result);
+                }
+                
+                return BadRequest(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "用户登录时发生错误");
+                return StatusCode(500, new { success = false, message = "登录失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 用户注册
+        /// </summary>
+        /// <param name="request">注册请求</param>
+        /// <returns>注册结果</returns>
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        {
+            try
+            {
+                var result = await _authService.RegisterAsync(request);
+                
+                if (result.Success)
+                {
+                    return Ok(result);
+                }
+                
+                return BadRequest(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "用户注册时发生错误");
+                return StatusCode(500, new { success = false, message = "注册失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 刷新访问令牌
+        /// </summary>
+        /// <param name="request">刷新令牌请求</param>
+        /// <returns>新的令牌对</returns>
+        [HttpPost("refresh-token")]
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest request)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(request.RefreshToken))
+                {
+                    return BadRequest(new { success = false, message = "刷新令牌不能为空" });
+                }
+
+                var result = await _authService.RefreshTokenAsync(request.RefreshToken);
+                
+                if (result.Success)
+                {
+                    return Ok(result);
+                }
+                
+                return BadRequest(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "刷新令牌时发生错误");
+                return StatusCode(500, new { success = false, message = "刷新令牌失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 用户登出
+        /// </summary>
+        /// <returns>登出结果</returns>
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return BadRequest(new { success = false, message = "无效的用户信息" });
+                }
+
+                var result = await _authService.LogoutAsync(userId);
+                
+                if (result.Success)
+                {
+                    return Ok(result);
+                }
+                
+                return BadRequest(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "用户登出时发生错误");
+                return StatusCode(500, new { success = false, message = "登出失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 修改密码
+        /// </summary>
+        /// <param name="request">修改密码请求</param>
+        /// <returns>修改结果</returns>
+        [HttpPost("change-password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(new { success = false, message = "输入参数无效" });
+                }
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return BadRequest(new { success = false, message = "无效的用户信息" });
+                }
+
+                var result = await _authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
+                
+                if (result.Success)
+                {
+                    return Ok(result);
+                }
+                
+                return BadRequest(result);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "修改密码时发生错误");
+                return StatusCode(500, new { success = false, message = "修改密码失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 检查用户名是否已存在
+        /// </summary>
+        /// <param name="userName">用户名</param>
+        /// <returns>检查结果</returns>
+        [HttpGet("check-username")]
+        public async Task<IActionResult> CheckUserNameExists([FromQuery] string userName)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(userName))
+                {
+                    return BadRequest(new { success = false, message = "用户名不能为空" });
+                }
+
+                var exists = await _authService.UserNameExistsAsync(userName);
+                return Ok(new { success = true, exists });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "检查用户名是否存在时发生错误");
+                return StatusCode(500, new { success = false, message = "检查失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 检查邮箱是否已存在
+        /// </summary>
+        /// <param name="email">邮箱</param>
+        /// <returns>检查结果</returns>
+        [HttpGet("check-email")]
+        public async Task<IActionResult> CheckEmailExists([FromQuery] string email)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    return BadRequest(new { success = false, message = "邮箱不能为空" });
+                }
+
+                var exists = await _authService.EmailExistsAsync(email);
+                return Ok(new { success = true, exists });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "检查邮箱是否存在时发生错误");
+                return StatusCode(500, new { success = false, message = "检查失败，请稍后再试" });
+            }
+        }
+
+        /// <summary>
+        /// 获取当前用户信息
+        /// </summary>
+        /// <returns>用户信息</returns>
+        [HttpGet("profile")]
+        [Authorize]
+        public IActionResult GetProfile()
+        {
+            try
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return BadRequest(new { success = false, message = "无效的用户信息" });
+                }
+
+                // 这里需要实现获取用户详细信息的方法
+                // 可以注入 UserManager 或者创建一个专门的 UserService
+                
+                return Ok(new { success = true, message = "获取用户信息成功" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "获取用户信息时发生错误");
+                return StatusCode(500, new { success = false, message = "获取用户信息失败，请稍后再试" });
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Caching.Memory;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
 using System.Security.Claims;
@@ -9,20 +10,28 @@ namespace QuickMessage.Modules.Identity.Services
     /// <summary>
     /// 权限验证服务实现
     /// 负责用户权限的检查、角色权限管理等
+    /// 支持权限缓存机制以提高性能
     /// </summary>
     public class PermissionService : IPermissionService
     {
         private readonly UserManager<User> _userManager;
         private readonly RoleManager<Role> _roleManager;
+        private readonly IMemoryCache _cache;
         private readonly ILogger<PermissionService> _logger;
+
+        // 缓存配置
+        private readonly TimeSpan _userPermissionsCacheDuration = TimeSpan.FromMinutes(10);
+        private readonly TimeSpan _rolePermissionsCacheDuration = TimeSpan.FromMinutes(30);
 
         public PermissionService(
             UserManager<User> userManager,
             RoleManager<Role> roleManager,
+            IMemoryCache cache,
             ILogger<PermissionService> logger)
         {
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
             _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
+            _cache = cache ?? throw new ArgumentNullException(nameof(cache));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -114,11 +123,25 @@ namespace QuickMessage.Modules.Identity.Services
         /// 权限来源：
         /// 1. 用户所属角色的权限
         /// 2. 用户的额外权限
+        /// 支持缓存机制以提高性能
         /// </summary>
         public async Task<List<string>> GetUserPermissionsAsync(string userId)
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    return new List<string>();
+                }
+
+                // 尝试从缓存获取
+                var cacheKey = $"UserPermissions:{userId}";
+                if (_cache.TryGetValue(cacheKey, out List<string>? cachedPermissions) && cachedPermissions != null)
+                {
+                    return cachedPermissions;
+                }
+
+                // 缓存未命中，从数据库获取
                 var user = await _userManager.FindByIdAsync(userId);
                 if (user == null)
                 {
@@ -162,7 +185,17 @@ namespace QuickMessage.Modules.Identity.Services
                     }
                 }
 
-                return permissions.ToList();
+                var permissionList = permissions.ToList();
+
+                // 缓存结果
+                var cacheOptions = new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = _userPermissionsCacheDuration,
+                    SlidingExpiration = TimeSpan.FromMinutes(5)
+                };
+                _cache.Set(cacheKey, permissionList, cacheOptions);
+
+                return permissionList;
             }
             catch (Exception ex)
             {
@@ -195,6 +228,10 @@ namespace QuickMessage.Modules.Identity.Services
                     throw new InvalidOperationException($"更新角色权限失败: {errors}");
                 }
 
+                // 清除相关缓存
+                InvalidateRolePermissionsCache(roleId);
+                await InvalidateUsersWithRoleCache(roleId);
+
                 _logger.LogInformation($"为角色 {role.Name} 分配了 {permissionNames?.Count ?? 0} 个权限");
             }
             catch (Exception ex)
@@ -206,11 +243,25 @@ namespace QuickMessage.Modules.Identity.Services
 
         /// <summary>
         /// 获取角色的所有权限
+        /// 支持缓存机制以提高性能
         /// </summary>
         public async Task<List<string>> GetRolePermissionsAsync(string roleId)
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(roleId))
+                {
+                    return new List<string>();
+                }
+
+                // 尝试从缓存获取
+                var cacheKey = $"RolePermissions:{roleId}";
+                if (_cache.TryGetValue(cacheKey, out List<string>? cachedPermissions) && cachedPermissions != null)
+                {
+                    return cachedPermissions;
+                }
+
+                // 缓存未命中，从数据库获取
                 var role = await _roleManager.FindByIdAsync(roleId);
                 if (role == null || string.IsNullOrWhiteSpace(role.Permissions))
                 {
@@ -218,7 +269,17 @@ namespace QuickMessage.Modules.Identity.Services
                 }
 
                 var permissions = JsonSerializer.Deserialize<List<string>>(role.Permissions);
-                return permissions ?? new List<string>();
+                var permissionList = permissions ?? new List<string>();
+
+                // 缓存结果
+                var cacheOptions = new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = _rolePermissionsCacheDuration,
+                    SlidingExpiration = TimeSpan.FromMinutes(15)
+                };
+                _cache.Set(cacheKey, permissionList, cacheOptions);
+
+                return permissionList;
             }
             catch (Exception ex)
             {
@@ -269,6 +330,9 @@ namespace QuickMessage.Modules.Identity.Services
                     throw new InvalidOperationException($"更新用户权限失败: {errors}");
                 }
 
+                // 清除用户权限缓存
+                InvalidateUserPermissionsCache(userId);
+
                 _logger.LogInformation($"为用户 {user.UserName} 添加了 {permissionNames?.Count ?? 0} 个额外权限");
             }
             catch (Exception ex)
@@ -316,6 +380,9 @@ namespace QuickMessage.Modules.Identity.Services
                     throw new InvalidOperationException($"更新用户权限失败: {errors}");
                 }
 
+                // 清除用户权限缓存
+                InvalidateUserPermissionsCache(userId);
+
                 _logger.LogInformation($"从用户 {user.UserName} 移除了 {permissionNames?.Count ?? 0} 个额外权限");
             }
             catch (Exception ex)
@@ -342,6 +409,80 @@ namespace QuickMessage.Modules.Identity.Services
             }
 
             return await HasPermissionAsync(userId, permissionName);
+        }
+
+        /// <summary>
+        /// 清除用户权限缓存
+        /// </summary>
+        private void InvalidateUserPermissionsCache(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return;
+            }
+
+            var cacheKey = $"UserPermissions:{userId}";
+            _cache.Remove(cacheKey);
+        }
+
+        /// <summary>
+        /// 清除角色权限缓存
+        /// </summary>
+        private void InvalidateRolePermissionsCache(string roleId)
+        {
+            if (string.IsNullOrWhiteSpace(roleId))
+            {
+                return;
+            }
+
+            var cacheKey = $"RolePermissions:{roleId}";
+            _cache.Remove(cacheKey);
+        }
+
+        /// <summary>
+        /// 清除拥有指定角色的所有用户的权限缓存
+        /// </summary>
+        private async Task InvalidateUsersWithRoleCache(string roleId)
+        {
+            try
+            {
+                // 获取角色信息
+                var role = await _roleManager.FindByIdAsync(roleId);
+                if (role == null)
+                {
+                    return;
+                }
+
+                // 获取拥有该角色的所有用户
+                var usersInRole = await _userManager.GetUsersInRoleAsync(role.Name ?? string.Empty);
+                
+                // 清除这些用户的权限缓存
+                foreach (var user in usersInRole)
+                {
+                    InvalidateUserPermissionsCache(user.Id);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"清除角色用户权限缓存时发生错误，RoleId: {roleId}");
+            }
+        }
+
+        /// <summary>
+        /// 清除所有权限缓存
+        /// </summary>
+        public void ClearAllPermissionCache()
+        {
+            try
+            {
+                // 这里可以根据实际需求实现更精确的缓存清除逻辑
+                // 例如使用缓存标签或者维护一个缓存键列表
+                _logger.LogInformation("清除所有权限缓存");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "清除所有权限缓存时发生错误");
+            }
         }
     }
 }

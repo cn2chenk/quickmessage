@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 
 namespace QuickMessage.Modules.Identity.Attributes
@@ -8,6 +9,7 @@ namespace QuickMessage.Modules.Identity.Attributes
     /// <summary>
     /// 权限验证特性
     /// 用于在控制器或方法上标记所需权限
+    /// 支持缓存机制以提高性能
     /// </summary>
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
     public class RequirePermissionAttribute : Attribute, IAsyncAuthorizationFilter
@@ -23,6 +25,16 @@ namespace QuickMessage.Modules.Identity.Attributes
         /// Any: 需要拥有任一权限
         /// </summary>
         public PermissionMatchMode MatchMode { get; set; } = PermissionMatchMode.All;
+
+        /// <summary>
+        /// 是否启用缓存（默认启用）
+        /// </summary>
+        public bool EnableCache { get; set; } = true;
+
+        /// <summary>
+        /// 缓存过期时间（分钟，默认5分钟）
+        /// </summary>
+        public int CacheExpirationMinutes { get; set; } = 5;
 
         /// <summary>
         /// 构造函数
@@ -76,20 +88,72 @@ namespace QuickMessage.Modules.Identity.Attributes
 
             bool hasPermission = false;
 
-            // 根据匹配模式检查权限
-            if (MatchMode == PermissionMatchMode.All)
+            // 如果启用缓存，尝试从缓存获取权限验证结果
+            if (EnableCache)
             {
-                hasPermission = await permissionService.HasAllPermissionsAsync(userId, Permissions);
+                var cache = context.HttpContext.RequestServices.GetService<IMemoryCache>();
+                if (cache != null)
+                {
+                    var cacheKey = GenerateCacheKey(userId, Permissions, MatchMode);
+                    
+                    if (cache.TryGetValue(cacheKey, out bool cachedResult))
+                    {
+                        hasPermission = cachedResult;
+                    }
+                    else
+                    {
+                        // 执行权限检查
+                        hasPermission = await PerformPermissionCheck(permissionService, userId);
+                        
+                        // 缓存结果
+                        var cacheOptions = new MemoryCacheEntryOptions
+                        {
+                            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(CacheExpirationMinutes),
+                            SlidingExpiration = TimeSpan.FromMinutes(CacheExpirationMinutes / 2)
+                        };
+                        cache.Set(cacheKey, hasPermission, cacheOptions);
+                    }
+                }
+                else
+                {
+                    // 缓存服务不可用，直接执行权限检查
+                    hasPermission = await PerformPermissionCheck(permissionService, userId);
+                }
             }
             else
             {
-                hasPermission = await permissionService.HasAnyPermissionAsync(userId, Permissions);
+                // 未启用缓存，直接执行权限检查
+                hasPermission = await PerformPermissionCheck(permissionService, userId);
             }
 
             if (!hasPermission)
             {
                 context.Result = new ForbidResult();
             }
+        }
+
+        /// <summary>
+        /// 执行权限检查
+        /// </summary>
+        private async Task<bool> PerformPermissionCheck(Services.IPermissionService permissionService, string userId)
+        {
+            if (MatchMode == PermissionMatchMode.All)
+            {
+                return await permissionService.HasAllPermissionsAsync(userId, Permissions);
+            }
+            else
+            {
+                return await permissionService.HasAnyPermissionAsync(userId, Permissions);
+            }
+        }
+
+        /// <summary>
+        /// 生成缓存键
+        /// </summary>
+        private string GenerateCacheKey(string userId, string[] permissions, PermissionMatchMode matchMode)
+        {
+            var permissionsKey = string.Join(",", permissions.OrderBy(p => p));
+            return $"PermissionCheck:{userId}:{matchMode}:{permissionsKey}";
         }
     }
 
