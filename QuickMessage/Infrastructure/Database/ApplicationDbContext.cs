@@ -1,7 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using QuickMessage.Infrastructure.Common.Utils;
-using System.Reflection;
 
 namespace QuickMessage.Infrastructure.Database;
 
@@ -14,8 +12,7 @@ public class ApplicationDbContext : DbContext
     private readonly IServiceProvider _serviceProvider;
     private readonly List<IModuleDbContext> _moduleContexts;
 
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IServiceProvider serviceProvider)
-        : base(options)
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, IServiceProvider serviceProvider) : base(options)
     {
         _serviceProvider = serviceProvider;
         _moduleContexts = new List<IModuleDbContext>();
@@ -28,10 +25,10 @@ public class ApplicationDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        
+
         // 获取并注册所有模块上下文
         RegisterModuleContexts();
-        
+
         // 应用所有模块的模型配置
         foreach (var moduleContext in _moduleContexts)
         {
@@ -48,7 +45,7 @@ public class ApplicationDbContext : DbContext
     {
         // 自动设置审计字段
         SetAuditFields();
-        
+
         return await base.SaveChangesAsync(cancellationToken);
     }
 
@@ -60,7 +57,7 @@ public class ApplicationDbContext : DbContext
     {
         // 自动设置审计字段
         SetAuditFields();
-        
+
         return base.SaveChanges();
     }
 
@@ -72,7 +69,7 @@ public class ApplicationDbContext : DbContext
         // 从服务容器中获取所有已注册的模块上下文
         using var scope = _serviceProvider.CreateScope();
         var moduleContexts = scope.ServiceProvider.GetServices<IModuleDbContext>();
-        
+
         _moduleContexts.AddRange(moduleContexts);
     }
 
@@ -81,14 +78,12 @@ public class ApplicationDbContext : DbContext
     /// </summary>
     private void SetAuditFields()
     {
-        var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is IAuditableEntity &&
-                       (e.State == EntityState.Added || e.State == EntityState.Modified));
+        var entries = ChangeTracker.Entries().Where(e => e.Entity is IAuditableEntity && (e.State == EntityState.Added || e.State == EntityState.Modified));
 
         foreach (var entry in entries)
         {
             var auditableEntity = (IAuditableEntity)entry.Entity;
-            
+
             if (entry.State == EntityState.Added)
             {
                 auditableEntity.CreatedAt = DateTimeUtils.Now;
@@ -110,7 +105,7 @@ public interface IAuditableEntity
     /// 创建时间
     /// </summary>
     DateTime CreatedAt { get; set; }
-    
+
     /// <summary>
     /// 更新时间
     /// </summary>
@@ -129,10 +124,7 @@ public static class ModuleDbContextExtensions
     /// <param name="services">服务集合</param>
     /// <param name="optionsAction">配置选项</param>
     /// <returns>服务集合</returns>
-    public static IServiceCollection AddModuleDbContext<TModuleContext>(
-        this IServiceCollection services,
-        Action<DbContextOptionsBuilder>? optionsAction = null)
-        where TModuleContext : DbContext, IModuleDbContext
+    public static IServiceCollection AddModuleDbContext<TModuleContext>(this IServiceCollection services,Action<DbContextOptionsBuilder>? optionsAction = null) where TModuleContext : DbContext, IModuleDbContext
     {
         // 注册模块上下文
         if (optionsAction != null)
@@ -143,11 +135,11 @@ public static class ModuleDbContextExtensions
         {
             services.AddDbContext<TModuleContext>();
         }
-        
+
         // 注册为模块上下文接口
         services.AddScoped<IModuleDbContext>(provider =>
             provider.GetRequiredService<TModuleContext>());
-        
+
         return services;
     }
 

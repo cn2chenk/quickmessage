@@ -2,7 +2,6 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Models;
-using QuickMessage.Modules.Identity.DTOs.Auth;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -40,7 +39,7 @@ namespace QuickMessage.Modules.Identity.Services
             _tokenHandler = new JwtSecurityTokenHandler();
 
             // 从配置中读取JWT设置
-            _secretKey = _configuration["JwtSettings:SecretKey"] ?? 
+            _secretKey = _configuration["JwtSettings:SecretKey"] ??
                         throw new InvalidOperationException("JWT SecretKey 未配置");
             _issuer = _configuration["JwtSettings:Issuer"] ?? "QuickMessage";
             _audience = _configuration["JwtSettings:Audience"] ?? "QuickMessage";
@@ -109,14 +108,14 @@ namespace QuickMessage.Modules.Identity.Services
             {
                 // 生成随机刷新令牌
                 var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-                
+
                 // 缓存刷新令牌信息
                 var cacheKey = $"RefreshToken:{refreshToken}";
                 var cacheOptions = new MemoryCacheEntryOptions
                 {
                     AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(_refreshTokenExpirationDays)
                 };
-                
+
                 var tokenInfo = new RefreshTokenInfo
                 {
                     UserId = user.Id,
@@ -124,9 +123,9 @@ namespace QuickMessage.Modules.Identity.Services
                     CreatedAt = DateTimeUtils.Now,
                     ExpiresAt = DateTimeUtils.Now.AddDays(_refreshTokenExpirationDays)
                 };
-                
+
                 _cache.Set(cacheKey, tokenInfo, cacheOptions);
-                
+
                 _logger.LogInformation($"为用户 {user.UserName} 生成刷新令牌成功");
                 return Task.FromResult(refreshToken);
             }
@@ -312,7 +311,7 @@ namespace QuickMessage.Modules.Identity.Services
 
                 var jwtToken = _tokenHandler.ReadJwtToken(token);
                 var permissionsClaim = jwtToken.Claims.FirstOrDefault(c => c.Type == "permissions")?.Value;
-                
+
                 if (string.IsNullOrWhiteSpace(permissionsClaim))
                 {
                     return new List<string>();
@@ -345,9 +344,9 @@ namespace QuickMessage.Modules.Identity.Services
                 {
                     AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(_refreshTokenExpirationDays)
                 };
-                
+
                 _cache.Set(cacheKey, DateTimeUtils.Now, cacheOptions);
-                
+
                 _logger.LogInformation($"已撤销用户 {userId} 的所有令牌");
                 return Task.CompletedTask;
             }

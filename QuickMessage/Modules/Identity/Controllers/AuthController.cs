@@ -2,9 +2,9 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using QuickMessage.Infrastructure.Common.Models;
+using QuickMessage.Modules.Identity.DTOs.Auth;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Services;
-using QuickMessage.Modules.Identity.DTOs.Auth;
 using System.Security.Claims;
 
 namespace QuickMessage.Modules.Identity.Controllers
@@ -45,12 +45,12 @@ namespace QuickMessage.Modules.Identity.Controllers
             try
             {
                 var result = await _authService.LoginAsync(request);
-                
+
                 if (result.Success)
                 {
                     return Ok(ApiResponse<LoginResult>.Success(result, "登录成功"));
                 }
-                
+
                 return BadRequest(ApiResponse<LoginResult>.Failed(result.ErrorMessage ?? "登录失败"));
             }
             catch (Exception ex)
@@ -71,18 +71,18 @@ namespace QuickMessage.Modules.Identity.Controllers
             try
             {
                 var result = await _authService.RegisterAsync(request);
-                
+
                 if (result.Success)
                 {
                     return Ok(ApiResponse<RegisterResult>.Success(result, "注册成功"));
                 }
-                
+
                 // 如果是注册功能被关闭，返回403 Forbidden状态码
                 if (result.ErrorCode == "REGISTRATION_DISABLED")
                 {
                     return StatusCode(403, ApiResponse<RegisterResult>.Failed(result.ErrorMessage ?? "注册功能已关闭"));
                 }
-                
+
                 return BadRequest(ApiResponse<RegisterResult>.Failed(result.ErrorMessage ?? "注册失败", result.ValidationErrors));
             }
             catch (Exception ex)
@@ -108,12 +108,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                 }
 
                 var result = await _authService.RefreshTokenAsync(request.RefreshToken);
-                
+
                 if (result.Success)
                 {
                     return Ok(ApiResponse<TokenRefreshResult>.Success(result, "令牌刷新成功"));
                 }
-                
+
                 return BadRequest(ApiResponse<TokenRefreshResult>.Failed(result.ErrorMessage ?? "令牌刷新失败"));
             }
             catch (Exception ex)
@@ -140,12 +140,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                 }
 
                 var result = await _authService.LogoutAsync(userId);
-                
+
                 if (result.Success)
                 {
                     return Ok(ApiResponse<LogoutResult>.Success(result, "登出成功"));
                 }
-                
+
                 return BadRequest(ApiResponse<LogoutResult>.Failed(result.ErrorMessage ?? "登出失败"));
             }
             catch (Exception ex)
@@ -178,12 +178,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                 }
 
                 var result = await _authService.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
-                
+
                 if (result.Success)
                 {
                     return Ok(ApiResponse<ChangePasswordResult>.Success(result, "密码修改成功"));
                 }
-                
+
                 return BadRequest(ApiResponse<ChangePasswordResult>.Failed(result.ErrorMessage ?? "密码修改失败", result.ValidationErrors));
             }
             catch (Exception ex)
@@ -281,7 +281,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                     Permissions = permissions,
                     Roles = roles.ToList()
                 };
-                
+
                 return Ok(ApiResponse<DTOs.Auth.UserInfo>.Success(userInfo));
             }
             catch (Exception ex)

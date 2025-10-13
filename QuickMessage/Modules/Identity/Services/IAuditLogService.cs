@@ -1,5 +1,5 @@
-using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.DTOs.AuditLog;
+using QuickMessage.Modules.Identity.Models;
 using System.Security.Claims;
 
 namespace QuickMessage.Modules.Identity.Services

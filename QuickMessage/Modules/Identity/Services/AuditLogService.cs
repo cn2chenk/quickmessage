@@ -1,9 +1,6 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Models;
-using QuickMessage.Modules.Identity.DTOs.AuditLog;
 using System.Security.Claims;
 using System.Text.Json;
 

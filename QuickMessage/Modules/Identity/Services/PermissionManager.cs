@@ -23,7 +23,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// </summary>
         /// <param name="permissionProviders">所有注册的权限提供者</param>
         /// <param name="logger">日志记录器</param>
-        public PermissionManager(IEnumerable<IPermissionProvider> permissionProviders,ILogger<PermissionManager> logger)
+        public PermissionManager(IEnumerable<IPermissionProvider> permissionProviders, ILogger<PermissionManager> logger)
         {
             _permissionProviders = permissionProviders ?? throw new ArgumentNullException(nameof(permissionProviders));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));

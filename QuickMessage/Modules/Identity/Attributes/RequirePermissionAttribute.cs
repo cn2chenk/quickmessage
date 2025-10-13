@@ -95,7 +95,7 @@ namespace QuickMessage.Modules.Identity.Attributes
                 if (cache != null)
                 {
                     var cacheKey = GenerateCacheKey(userId, Permissions, MatchMode);
-                    
+
                     if (cache.TryGetValue(cacheKey, out bool cachedResult))
                     {
                         hasPermission = cachedResult;
@@ -104,7 +104,7 @@ namespace QuickMessage.Modules.Identity.Attributes
                     {
                         // 执行权限检查
                         hasPermission = await PerformPermissionCheck(permissionService, userId);
-                        
+
                         // 缓存结果
                         var cacheOptions = new MemoryCacheEntryOptions
                         {

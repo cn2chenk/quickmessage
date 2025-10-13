@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using QuickMessage.Infrastructure.Common.Models;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Attributes;
+using QuickMessage.Modules.Identity.DTOs.User;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
 using QuickMessage.Modules.Identity.Services;
-using QuickMessage.Modules.Identity.DTOs.User;
 using System.Security.Claims;
 
 namespace QuickMessage.Modules.Identity.Controllers
@@ -57,9 +57,9 @@ namespace QuickMessage.Modules.Identity.Controllers
                 // 搜索过滤
                 if (!string.IsNullOrWhiteSpace(search))
                 {
-                    query = query.Where(u => 
-                        u.UserName!.Contains(search) || 
-                        u.Email!.Contains(search) || 
+                    query = query.Where(u =>
+                        u.UserName!.Contains(search) ||
+                        u.Email!.Contains(search) ||
                         u.RealName.Contains(search));
                 }
 
@@ -210,7 +210,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                             roleNames.Add(role.Name!);
                         }
                     }
-                    
+
                     if (roleNames.Any())
                     {
                         await _userManager.AddToRolesAsync(user, roleNames);
@@ -284,7 +284,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 {
                     // 获取当前用户角色
                     var currentRoles = await _userManager.GetRolesAsync(user);
-                    
+
                     // 获取新的角色名称
                     var newRoleNames = new List<string>();
                     foreach (var roleId in request.RoleIds)
@@ -295,14 +295,14 @@ namespace QuickMessage.Modules.Identity.Controllers
                             newRoleNames.Add(role.Name!);
                         }
                     }
-                    
+
                     // 移除不再拥有的角色
                     var rolesToRemove = currentRoles.Except(newRoleNames).ToList();
                     if (rolesToRemove.Any())
                     {
                         await _userManager.RemoveFromRolesAsync(user, rolesToRemove);
                     }
-                    
+
                     // 添加新角色
                     var rolesToAdd = newRoleNames.Except(currentRoles).ToList();
                     if (rolesToAdd.Any())
@@ -390,7 +390,7 @@ namespace QuickMessage.Modules.Identity.Controllers
 
                 // 生成重置令牌
                 var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
-                
+
                 // 执行密码重置
                 var result = await _userManager.ResetPasswordAsync(user, resetToken, request.NewPassword);
                 if (!result.Succeeded)

@@ -245,7 +245,7 @@ namespace QuickMessage.Modules.Identity.Controllers
             try
             {
                 await _permissionManager.RefreshPermissionsAsync();
-                
+
                 // 清除权限服务缓存
                 if (_permissionService is Services.PermissionService permissionService)
                 {

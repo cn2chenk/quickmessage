@@ -13,12 +13,12 @@ public interface IModuleDbContext
     /// </summary>
     /// <param name="modelBuilder">模型构建器</param>
     void OnModuleModelCreating(ModelBuilder modelBuilder);
-    
+
     /// <summary>
     /// 获取模块名称
     /// </summary>
     string ModuleName { get; }
-    
+
     /// <summary>
     /// 获取模块版本
     /// </summary>

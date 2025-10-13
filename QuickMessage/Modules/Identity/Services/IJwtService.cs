@@ -1,6 +1,5 @@
-﻿using System.Security.Claims;
+﻿using QuickMessage.Modules.Identity.DTOs.Auth;
 using QuickMessage.Modules.Identity.Models;
-using QuickMessage.Modules.Identity.DTOs.Auth;
 
 namespace QuickMessage.Modules.Identity.Services
 {

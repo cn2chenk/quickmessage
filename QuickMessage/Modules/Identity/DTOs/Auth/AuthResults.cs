@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using QuickMessage.Modules.Identity.Models;
-
 namespace QuickMessage.Modules.Identity.DTOs.Auth
 {
     /// <summary>

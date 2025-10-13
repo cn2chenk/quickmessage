@@ -7,7 +7,6 @@ using QuickMessage.Modules.Identity.DTOs.AuditLog;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
 using QuickMessage.Modules.Identity.Services;
-using System.Security.Claims;
 
 namespace QuickMessage.Modules.Identity.Controllers
 {
@@ -161,7 +160,7 @@ namespace QuickMessage.Modules.Identity.Controllers
             try
             {
                 var result = await _auditLogService.DeleteAuditLogAsync(id);
-                
+
                 if (!result)
                 {
                     return NotFound(ApiResponse.Failed("审计日志不存在"));
@@ -314,7 +313,8 @@ namespace QuickMessage.Modules.Identity.Controllers
                     entityType: "AuditLog",
                     httpContext: HttpContext,
                     isSensitive: true,
-                    properties: new { 
+                    properties: new
+                    {
                         exportCount = logs.Count,
                         filters = new { request.UserId, request.Action, request.Module, request.Result, request.StartTime, request.EndTime }
                     });
@@ -329,7 +329,7 @@ namespace QuickMessage.Modules.Identity.Controllers
 
                 var bytes = System.Text.Encoding.UTF8.GetBytes(csvContent);
                 var fileResult = File(bytes, "text/csv", $"audit_logs_{DateTimeUtils.Now:yyyyMMdd_HHmmss}.csv");
-                
+
                 // 对于文件下载，我们需要特殊处理，因为ApiResponse包装会影响文件下载
                 // 这里我们可以返回一个包含文件信息的ApiResponse
                 return Ok(ApiResponse<object>.Success(new

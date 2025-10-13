@@ -5,11 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using QuickMessage.Infrastructure.Common.Models;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Attributes;
+using QuickMessage.Modules.Identity.DTOs.Role;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
 using QuickMessage.Modules.Identity.Services;
-using QuickMessage.Modules.Identity.DTOs.Role;
-using System.Text.Json;
 
 namespace QuickMessage.Modules.Identity.Controllers
 {
@@ -60,9 +59,9 @@ namespace QuickMessage.Modules.Identity.Controllers
                 // 搜索过滤
                 if (!string.IsNullOrWhiteSpace(search))
                 {
-                    query = query.Where(r => 
-                        r.Name!.Contains(search) || 
-                        r.DisplayName.Contains(search) || 
+                    query = query.Where(r =>
+                        r.Name!.Contains(search) ||
+                        r.DisplayName.Contains(search) ||
                         r.Description.Contains(search));
                 }
 
@@ -133,7 +132,7 @@ namespace QuickMessage.Modules.Identity.Controllers
 
                 // 获取角色权限
                 var permissions = await _permissionService.GetRolePermissionsAsync(role.Id);
-                
+
                 // 获取角色用户
                 var users = await _userManager.GetUsersInRoleAsync(role.Name!);
                 var userList = users.Select(u => new

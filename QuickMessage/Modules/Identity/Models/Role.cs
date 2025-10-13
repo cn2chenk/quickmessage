@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
-using QuickMessage.Infrastructure.Database;
 using QuickMessage.Infrastructure.Common.Utils;
+using QuickMessage.Infrastructure.Database;
 
 namespace QuickMessage.Modules.Identity.Models;
 

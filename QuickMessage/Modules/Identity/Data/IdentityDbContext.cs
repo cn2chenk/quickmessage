@@ -39,10 +39,10 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
     {
         // 配置审计日志
         ConfigureAuditLogs(modelBuilder);
-        
+
         // 配置用户扩展属性
         ConfigureUserExtensions(modelBuilder);
-        
+
         // 配置角色扩展属性
         ConfigureRoleExtensions(modelBuilder);
     }
@@ -54,7 +54,7 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
-        
+
         // 调用模块模型配置
         OnModuleModelCreating(builder);
     }
@@ -68,86 +68,86 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
         modelBuilder.Entity<AuditLog>(entity =>
         {
             entity.ToTable("AuditLogs");
-            
+
             entity.HasKey(e => e.Id);
-            
+
             entity.Property(e => e.Id)
                 .HasMaxLength(50)
                 .ValueGeneratedOnAdd();
-                
+
             entity.Property(e => e.UserId)
                 .HasMaxLength(50)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.UserName)
                 .HasMaxLength(256)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Action)
                 .HasMaxLength(100)
                 .IsRequired();
-                
+
             entity.Property(e => e.Description)
                 .HasMaxLength(1000)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Module)
                 .HasMaxLength(50)
                 .IsRequired();
-                
+
             entity.Property(e => e.EntityType)
                 .HasMaxLength(100)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.EntityId)
                 .HasMaxLength(50)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Result)
                 .HasMaxLength(50)
                 .IsRequired();
-                
+
             entity.Property(e => e.ErrorMessage)
                 .HasMaxLength(2000)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.IpAddress)
                 .HasMaxLength(45)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.UserAgent)
                 .HasMaxLength(500)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.RequestPath)
                 .HasMaxLength(500)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.RequestMethod)
                 .HasMaxLength(10)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Duration)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.OldValues)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.NewValues)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Properties)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.CreatedAt)
                 .IsRequired();
-                
+
             entity.Property(e => e.IsSensitive)
                 .IsRequired();
-                
+
             entity.Property(e => e.IsSystemOperation)
                 .IsRequired();
-                
+
             // 创建索引
             entity.HasIndex(e => e.UserId);
             entity.HasIndex(e => e.Action);
@@ -168,63 +168,63 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("Users");
-            
+
             // 配置扩展属性
             entity.Property(e => e.RealName)
                 .HasMaxLength(100)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Avatar)
                 .HasMaxLength(500)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.PhoneNumber)
                 .HasMaxLength(20)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Gender)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Birthday)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Department)
                 .HasMaxLength(100)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Position)
                 .HasMaxLength(100)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Address)
                 .HasMaxLength(500)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Remark)
                 .HasMaxLength(500)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.IsEnabled)
                 .IsRequired();
-                
+
             entity.Property(e => e.IsEmailVerified)
                 .IsRequired();
-                
+
             entity.Property(e => e.IsPhoneVerified)
                 .IsRequired();
-                
+
             entity.Property(e => e.Preferences)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.CreatedAt)
                 .IsRequired();
-                
+
             entity.Property(e => e.UpdatedAt)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.LastLoginAt)
                 .IsRequired(false);
-                
+
             // 创建索引
             entity.HasIndex(e => e.RealName);
             entity.HasIndex(e => e.IsEnabled);
@@ -242,54 +242,54 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
         modelBuilder.Entity<Role>(entity =>
         {
             entity.ToTable("Roles");
-            
+
             // 配置扩展属性
             entity.Property(e => e.DisplayName)
                 .HasMaxLength(100)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Description)
                 .HasMaxLength(500)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.RoleType)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Level)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Sort)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Icon)
                 .HasMaxLength(100)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.Color)
                 .HasMaxLength(20)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.IsBuiltIn)
                 .IsRequired();
-                
+
             entity.Property(e => e.IsEnabled)
                 .IsRequired();
-                
+
             entity.Property(e => e.IsDefault)
                 .IsRequired();
-                
+
             entity.Property(e => e.MaxUserCount)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.ExtendedProperties)
                 .IsRequired(false);
-                
+
             entity.Property(e => e.CreatedAt)
                 .IsRequired();
-                
+
             entity.Property(e => e.UpdatedAt)
                 .IsRequired(false);
-                
+
             // 创建索引
             entity.HasIndex(e => e.DisplayName);
             entity.HasIndex(e => e.RoleType);

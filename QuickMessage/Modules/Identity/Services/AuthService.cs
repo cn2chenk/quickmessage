@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Configuration;
@@ -87,7 +85,7 @@ namespace QuickMessage.Modules.Identity.Services
                 {
                     // 记录失败尝试
                     await _userManager.AccessFailedAsync(user);
-                    
+
                     return new LoginResult
                     {
                         Success = false,
@@ -479,7 +477,7 @@ namespace QuickMessage.Modules.Identity.Services
 
                 // 生成重置令牌
                 var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
-                
+
                 // 执行密码重置
                 var result = await _userManager.ResetPasswordAsync(user, resetToken, newPassword);
                 if (!result.Succeeded)
@@ -551,7 +549,7 @@ namespace QuickMessage.Modules.Identity.Services
 
             // 先尝试按用户名查找
             var user = await _userManager.FindByNameAsync(userNameOrEmail);
-            
+
             // 如果找不到，再尝试按邮箱查找
             if (user == null && userNameOrEmail.Contains("@"))
             {

@@ -1,5 +1,3 @@
-using System;
-
 namespace QuickMessage.Modules.Identity.DTOs.User
 {
     /// <summary>
