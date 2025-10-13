@@ -13,6 +13,7 @@ QuickMessage 身份认证模块是一个基于 ASP.NET Core Identity 的完整�
 - **模块化设计**：可轻松扩展，其他模块可以注册自己的权限提供者
 - **高性能缓存**：权限检查结果缓存，提高系统响应速度
 - **安全最佳实践**：密码策略、账户锁定、敏感操作记录等安全机制
+- **模块化数据库上下文**：支持独立数据库上下文或集成到现有数据库上下文
 
 ## 主要功能
 
@@ -52,6 +53,46 @@ QuickMessage 身份认证模块是一个基于 ASP.NET Core Identity 的完整�
 ### 1. 注册服务
 
 在 `Program.cs` 中注册身份认证模块：
+
+#### 方式一：使用模块化数据库上下文（推荐）
+
+```csharp
+using QuickMessage.Modules.Identity.Extensions;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 注册身份认证模块（使用模块化数据库上下文）
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"));
+
+// 配置 JWT 认证
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+        ValidateAudience = true,
+        ValidAudience = builder.Configuration["JwtSettings:Audience"],
+        ValidateLifetime = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:SecretKey"]!))
+    };
+});
+
+var app = builder.Build();
+
+// 使用认证和授权中间件
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.Run();
+```
+
+#### 方式二：使用现有数据库上下文
 
 ```csharp
 using QuickMessage.Modules.Identity.Extensions;
@@ -95,7 +136,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// 注册身份认证模块
+// 注册身份认证模块（指定数据库上下文类型）
 builder.Services.AddIdentityModule<ApplicationDbContext>();
 
 // 配置 JWT 认证
@@ -126,6 +167,24 @@ app.UseAuthorization();
 app.Run();
 ```
 
+#### 方式三：自定义数据库配置
+
+```csharp
+// 注册身份认证模块（使用自定义数据库配置）
+builder.Services.AddIdentityModule(options =>
+{
+    // 使用 SQL Server
+    options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServerConnection"));
+    
+    // 或者使用 MySQL
+    // options.UseMySql(builder.Configuration.GetConnectionString("MySqlConnection"),
+    //     ServerVersion.AutoDetect(builder.Configuration.GetConnectionString("MySqlConnection")));
+    
+    // 或者使用 PostgreSQL
+    // options.UseNpgsql(builder.Configuration.GetConnectionString("PostgreSqlConnection"));
+});
+```
+
 ### 2. 配置文件
 
 在 `appsettings.json` 中添加配置：
@@ -140,6 +199,7 @@ app.Run();
     "RefreshTokenExpirationDays": 7
   },
   "IdentitySettings": {
+    "AllowUserRegistration": true,
     "Password": {
       "RequireDigit": true,
       "RequireLowercase": true,
@@ -190,18 +250,77 @@ app.Run();
 }
 ```
 
+#### 用户注册控制
+
+通过 `IdentitySettings.AllowUserRegistration` 配置项可以控制是否允许用户自行注册：
+
+- 设置为 `true`（默认值）：允许用户通过注册接口自行注册
+- 设置为 `false`：关闭用户注册功能，只有管理员可以通过用户管理接口创建用户
+
+```json
+{
+  "IdentitySettings": {
+    "AllowUserRegistration": false  // 关闭用户注册功能
+  }
+}
+```
+
+当关闭用户注册功能后，普通用户访问 `/api/auth/register` 接口将收到以下错误响应：
+
+```json
+{
+  "success": false,
+  "message": "系统已关闭用户注册功能",
+  "errorCode": "REGISTRATION_DISABLED"
+}
+```
+
 ### 3. 创建数据库
 
-运行以下命令创建数据库和表：
+#### 使用模块化数据库上下文
+
+如果您使用方式一（模块化数据库上下文），需要创建一个临时的 DbContext 来生成迁移：
+
+```csharp
+// 创建一个临时文件 DesignTimeDbContextFactory.cs
+public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<IdentityDbContext>
+{
+    public IdentityDbContext CreateDbContext(string[] args)
+    {
+        var optionsBuilder = new DbContextOptionsBuilder<IdentityDbContext>();
+        optionsBuilder.UseSqlite("Data Source=app.db"); // 使用您实际的连接字符串
+        
+        return new IdentityDbContext(optionsBuilder.Options);
+    }
+}
+```
+
+然后运行迁移命令：
+
+```bash
+dotnet ef migrations add InitialIdentityCreate --context IdentityDbContext
+dotnet ef database update --context IdentityDbContext
+```
+
+#### 使用自定义数据库上下文
+
+如果您使用方式二（自定义数据库上下文），直接运行：
 
 ```bash
 dotnet ef migrations add InitialCreate
 dotnet ef database update
 ```
 
+#### 注意事项
+
+1. **迁移命名**：建议使用描述性的名称，如 `InitialIdentityCreate` 或 `AddIdentityModule`
+2. **连接字符串**：确保迁移时使用的连接字符串与运行时一致
+3. **现有数据库**：如果集成到现有项目，可能需要手动处理一些表冲突
+4. **备份**：在应用到生产数据库前，请务必备份数据库
+
 ### 4. 数据库配置
 
-为了正确映射所有实体，请在您的 `DbContext` 中添加以下配置：
+模块已内置完整的实体配置，无需手动配置。但如果您使用自定义数据库上下文，可以参考以下配置：
 
 ```csharp
 protected override void OnModelCreating(ModelBuilder builder)
@@ -244,12 +363,12 @@ protected override void OnModelCreating(ModelBuilder builder)
         entity.ToTable("AuditLogs");
         entity.HasKey(a => a.Id);
         entity.Property(a => a.Action).HasMaxLength(100);
-        entity.Property(a => a.Description).HasMaxLength(500);
+        entity.Property(a => a.Description).HasMaxLength(1000);
         entity.Property(a => a.Module).HasMaxLength(50);
         entity.Property(a => a.EntityType).HasMaxLength(100);
         entity.Property(a => a.EntityId).HasMaxLength(50);
-        entity.Property(a => a.Result).HasMaxLength(20);
-        entity.Property(a => a.ErrorMessage).HasMaxLength(1000);
+        entity.Property(a => a.Result).HasMaxLength(50);
+        entity.Property(a => a.ErrorMessage).HasMaxLength(2000);
         entity.Property(a => a.IpAddress).HasMaxLength(45);
         entity.Property(a => a.UserAgent).HasMaxLength(500);
         entity.Property(a => a.RequestPath).HasMaxLength(500);
@@ -263,27 +382,197 @@ protected override void OnModelCreating(ModelBuilder builder)
 }
 ```
 
+**注意**：如果使用方式一（模块化数据库上下文），所有配置已内置，无需手动配置。
+
+### 5. 模块化数据库上下文详解
+
+模块提供了 `IdentityDbContext` 类，它继承自 `IdentityDbContext<User, Role, string>` 并实现了 `IModuleDbContext` 接口。这个上下文包含了所有必要的实体配置和索引设置。
+
+#### 主要特性：
+
+1. **自动实体配置**：所有实体（User、Role、AuditLog）的配置已内置
+2. **索引优化**：为常用查询字段创建了索引
+3. **模块信息**：通过 `IModuleDbContext` 接口提供模块元数据
+4. **独立使用**：可以作为独立的数据库上下文使用，也可以集成到现有上下文中
+
+#### 实体关系：
+
+- **User**：扩展了 IdentityUser，添加了真实姓名、头像、部门、职位等字段
+- **Role**：扩展了 IdentityRole，添加了显示名称、描述、图标、颜色等字段
+- **AuditLog**：完整的审计日志实体，记录所有关键操作
+
+#### 使用场景：
+
+1. **新项目**：推荐使用方式一，快速集成
+2. **现有项目**：可以使用方式二，集成到现有数据库上下文
+3. **复杂项目**：可以使用方式三，自定义数据库配置
+
 ## 示例文件
 
-本模块提供了两个示例文件，位于 `Examples/` 文件夹中：
+### 1. 最小化集成示例
 
-### 1. Program.cs
-这是一个完整的独立应用程序示例，展示了如何从头开始创建一个使用身份认证模块的应用程序。**注意**：这只是一个示例文件，不是项目的实际Program.cs文件，请不要与项目根目录的Program.cs文件混淆。
+如果您想要快速集成身份认证模块，可以参考以下最小化配置：
 
-### 2. SimpleStartup.cs
-这是一个简化的启动类示例，展示了如何将身份认证模块集成到现有的ASP.NET Core应用程序中。它提供了配置服务和中间件的方法，可以直接复制到现有的Startup类或Program.cs中使用。
+```csharp
+using QuickMessage.Modules.Identity.Extensions;
 
-这两个示例文件的主要区别：
-- `Program.cs` 是一个完整的独立应用程序示例
-- `SimpleStartup.cs` 是一个简化的集成示例，适合现有项目参考
+var builder = WebApplication.CreateBuilder(args);
 
-### 使用提示
+// 1. 注册身份认证模块（最简单的集成方式）
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"));
 
-如果您想在现有项目中集成身份认证模块，建议参考 `SimpleStartup.cs` 文件。
+// 2. 配置 JWT 认证
+builder.Services.AddAuthentication()
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["JwtSettings:Audience"],
+            ValidateLifetime = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:SecretKey"]!))
+        };
+    });
 
-如果您想创建一个全新的使用身份认证模块的应用程序，可以参考 `Program.cs` 文件。
+// 3. 注册其他模块的权限提供者（可选）
+// builder.Services.AddPermissionProvider<MessagePermissionProvider>();
 
-**重要提示**：示例文件仅用于学习和参考目的，实际使用时请根据您的项目需求进行适当修改。
+var app = builder.Build();
+
+// 4. 使用中间件
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.Run();
+```
+
+### 2. 现有项目集成示例
+
+如果您想将身份认证模块集成到现有项目中：
+
+```csharp
+// 在现有项目的 Program.cs 或 Startup.cs 中
+
+// 1. 添加必要的 using 语句
+using QuickMessage.Modules.Identity.Extensions;
+
+// 2. 在服务配置部分添加
+public void ConfigureServices(IServiceCollection services)
+{
+    // 您现有的服务注册...
+    
+    // 添加身份认证模块
+    services.AddIdentityModule<YourExistingDbContext>();
+    
+    // 或者使用模块化数据库上下文
+    // services.AddIdentityModule(Configuration.GetConnectionString("DefaultConnection"));
+    
+    // 配置 JWT 认证
+    services.AddAuthentication()
+        .AddJwtBearer(options =>
+        {
+            // JWT 配置...
+        });
+}
+
+// 3. 在配置部分添加
+public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+{
+    // 您现有的中间件配置...
+    
+    // 添加认证和授权中间件
+    app.UseAuthentication();
+    app.UseAuthorization();
+    
+    // 其他中间件...
+}
+```
+
+### 3. 高级配置示例
+
+对于需要更多自定义配置的场景：
+
+```csharp
+// 1. 使用自定义数据库配置
+builder.Services.AddIdentityModule(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("SqlServerConnection"));
+});
+
+// 2. 配置 Identity 选项
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    // 密码策略
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequiredLength = 8;
+    
+    // 锁定策略
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    
+    // 用户策略
+    options.User.RequireUniqueEmail = true;
+});
+
+// 3. 配置 Cookie 选项（如果需要）
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.LoginPath = "/api/auth/login";
+    options.LogoutPath = "/api/auth/logout";
+});
+```
+
+**重要提示**：示例代码仅用于学习和参考目的，实际使用时请根据您的项目需求进行适当修改。
+
+## 服务注册详解
+
+### 注册的服务列表
+
+当调用 `AddIdentityModule` 方法时，会自动注册以下服务：
+
+1. **Identity 核心服务**
+   - `UserManager<User>`：用户管理器
+   - `RoleManager<Role>`：角色管理器
+   - `SignInManager<User>`：登录管理器
+
+2. **认证服务**
+   - `IAuthService`：认证服务接口，提供登录、注册、令牌管理等功能
+   - `IJwtService`：JWT 服务接口，负责令牌生成和验证
+
+3. **权限服务**
+   - `IPermissionService`：权限服务接口，提供权限检查和用户权限获取
+   - `IPermissionManager`：权限管理器接口，管理所有权限定义
+   - `IPermissionProvider`：权限提供者接口，用于模块化权限定义
+
+4. **审计服务**
+   - `IAuditLogService`：审计日志服务接口，记录和查询操作日志
+
+### 服务生命周期
+
+- **单例服务**：`IPermissionManager`、`IPermissionProvider` 实现
+- **作用域服务**：`IAuthService`、`IJwtService`、`IPermissionService`、`IAuditLogService`
+
+### 自定义服务替换
+
+如果需要替换默认实现，可以在注册身份认证模块后重新注册：
+
+```csharp
+// 注册身份认证模块
+builder.Services.AddIdentityModule<ApplicationDbContext>();
+
+// 替换默认的权限服务实现
+builder.Services.AddScoped<IPermissionService, CustomPermissionService>();
+
+// 替换默认的认证服务实现
+builder.Services.AddScoped<IAuthService, CustomAuthService>();
+```
 
 ## 使用示例
 
@@ -841,6 +1130,22 @@ builder.Services.AddScoped<IPermissionService, CustomPermissionService>();
 }
 ```
 
+在代码中注册时使用对应的连接字符串：
+
+```csharp
+// 使用 SQLite
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"));
+
+// 使用 SQL Server
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("SqlServerConnection"));
+
+// 使用 MySQL
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("MySqlConnection"));
+
+// 使用 PostgreSQL
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("PostgreSqlConnection"));
+```
+
 ### 4. 如何启用审计日志？
 
 审计日志默认启用，可以通过配置调整：
@@ -883,6 +1188,101 @@ JWT设置可以通过配置文件调整：
 4. **异步操作**：所有数据库操作都使用异步方法
 5. **连接池**：合理配置数据库连接池大小
 
+## 部署指南
+
+### 1. 生产环境配置
+
+在生产环境中，请确保以下配置正确：
+
+```json
+{
+  "JwtSettings": {
+    "SecretKey": "生产环境中使用足够长的随机密钥",
+    "Issuer": "您的应用名称",
+    "Audience": "您的应用受众",
+    "AccessTokenExpirationMinutes": 30,
+    "RefreshTokenExpirationDays": 7
+  },
+  "ConnectionStrings": {
+    "DefaultConnection": "生产数据库连接字符串"
+  },
+  "AuditLogSettings": {
+    "Enabled": true,
+    "RetentionDays": 365,
+    "LogSuccessfulOperations": true,
+    "LogFailedOperations": true,
+    "LogSensitiveOperations": true
+  }
+}
+```
+
+### 2. 数据库优化
+
+1. **索引优化**：确保在用户名、邮箱、角色名称等字段上创建索引
+2. **连接池**：合理配置数据库连接池大小
+3. **定期维护**：定期清理过期审计日志
+
+### 3. 监控和日志
+
+1. **应用日志**：配置适当的日志级别
+2. **性能监控**：监控权限检查和认证性能
+3. **安全监控**：监控异常登录和权限访问
+
+## 故障排除
+
+### 1. 常见错误
+
+#### 迁移错误
+```
+The entity type 'User' cannot be mapped to a table because it is already mapped to a different table.
+```
+
+**解决方案**：确保您的自定义 DbContext 没有重复配置 Identity 实体。
+
+#### JWT 验证错误
+```
+IDX10503: Signature validation failed.
+```
+
+**解决方案**：检查 JWT 密钥配置是否正确，确保客户端和服务端使用相同的密钥。
+
+#### 权限检查失败
+```
+User does not have required permission.
+```
+
+**解决方案**：
+1. 确保用户已分配正确的角色
+2. 确保角色已分配正确的权限
+3. 尝试清除权限缓存
+
+### 2. 调试技巧
+
+1. **启用详细日志**：
+```csharp
+builder.Services.AddLogging(builder =>
+{
+    builder.AddConsole();
+    builder.SetMinimumLevel(LogLevel.Debug);
+});
+```
+
+2. **检查用户权限**：
+```csharp
+// 在控制器中添加调试代码
+var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+var permissions = await _permissionService.GetUserPermissionsAsync(userId);
+_logger.LogInformation($"User {userId} permissions: {string.Join(", ", permissions)}");
+```
+
+3. **检查角色权限**：
+```csharp
+// 检查角色的权限配置
+var role = await _roleManager.FindByNameAsync("Admin");
+var rolePermissions = await _permissionService.GetRolePermissionsAsync(role.Id);
+_logger.LogInformation($"Role {role.Name} permissions: {string.Join(", ", rolePermissions)}");
+```
+
 ## 安全最佳实践
 
 1. **强密码策略**：启用密码复杂度要求
@@ -901,6 +1301,7 @@ JWT设置可以通过配置文件调整：
 - **v1.4.0**: 完善审计日志功能，添加统计和导出功能
 - **v1.5.0**: 添加权限验证特性和高级安全功能
 - **v1.6.0**: 完善API文档和配置示例，添加性能优化
+- **v1.7.0**: 添加模块化数据库上下文支持，简化集成流程
 
 ## 许可证
 

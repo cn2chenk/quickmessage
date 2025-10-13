@@ -77,6 +77,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     return Ok(result);
                 }
                 
+                // 如果是注册功能被关闭，返回403 Forbidden状态码
+                if (result.ErrorCode == "REGISTRATION_DISABLED")
+                {
+                    return StatusCode(403, result);
+                }
+                
                 return BadRequest(result);
             }
             catch (Exception ex)

@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QuickMessage.Infrastructure.Database;
+using QuickMessage.Modules.Identity.Configuration;
 using QuickMessage.Modules.Identity.Data;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Services;
@@ -15,25 +17,19 @@ namespace QuickMessage.Modules.Identity.Extensions
     public static class IdentityModuleExtensions
     {
         /// <summary>
-        /// 注册完整的身份认证模块
-        /// 包括：Identity框架、权限系统、权限服务
-        /// </summary>
-        /// <typeparam name="TContext">数据库上下文类型</typeparam>
-        /// <param name="services">服务集合</param>
-        /// <returns>服务集合</returns>
-        /// <summary>
         /// 注册完整的身份认证模块（使用模块化数据库上下文）
         /// </summary>
         /// <param name="services">服务集合</param>
         /// <param name="connectionString">数据库连接字符串</param>
+        /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
-        public static IServiceCollection AddIdentityModule(this IServiceCollection services, string connectionString)
+        public static IServiceCollection AddIdentityModule(this IServiceCollection services, string connectionString, IConfiguration configuration)
         {
             // 1. 注册 Identity 模块数据库上下文
             services.AddModuleDbContext<IdentityDbContext>(connectionString);
 
             // 2. 注册其他服务
-            return services.AddIdentityModuleCore<IdentityDbContext>();
+            return services.AddIdentityModuleCore<IdentityDbContext>(configuration);
         }
 
         /// <summary>
@@ -41,16 +37,18 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// </summary>
         /// <param name="services">服务集合</param>
         /// <param name="optionsAction">数据库上下文配置选项</param>
+        /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
         public static IServiceCollection AddIdentityModule(
             this IServiceCollection services,
-            Action<DbContextOptionsBuilder> optionsAction)
+            Action<DbContextOptionsBuilder> optionsAction,
+            IConfiguration configuration)
         {
             // 1. 注册 Identity 模块数据库上下文
             services.AddModuleDbContext<IdentityDbContext>(optionsAction);
 
             // 2. 注册其他服务
-            return services.AddIdentityModuleCore<IdentityDbContext>();
+            return services.AddIdentityModuleCore<IdentityDbContext>(configuration);
         }
 
         /// <summary>
@@ -58,12 +56,13 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// </summary>
         /// <typeparam name="TContext">数据库上下文类型</typeparam>
         /// <param name="services">服务集合</param>
+        /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
-        public static IServiceCollection AddIdentityModule<TContext>(this IServiceCollection services)
+        public static IServiceCollection AddIdentityModule<TContext>(this IServiceCollection services, IConfiguration configuration)
             where TContext : DbContext
         {
             // 注册其他服务
-            return services.AddIdentityModuleCore<TContext>();
+            return services.AddIdentityModuleCore<TContext>(configuration);
         }
 
         /// <summary>
@@ -71,10 +70,14 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// </summary>
         /// <typeparam name="TContext">数据库上下文类型</typeparam>
         /// <param name="services">服务集合</param>
+        /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
-        private static IServiceCollection AddIdentityModuleCore<TContext>(this IServiceCollection services)
+        private static IServiceCollection AddIdentityModuleCore<TContext>(this IServiceCollection services, IConfiguration configuration)
             where TContext : DbContext
         {
+            // 0. 注册配置设置
+            services.Configure<IdentitySettings>(configuration.GetSection("IdentitySettings"));
+
             // 1. 配置ASP.NET Core Identity
             services.AddIdentity<User, Role>(options =>
             {
@@ -125,7 +128,7 @@ namespace QuickMessage.Modules.Identity.Extensions
 }
 
 /*
- * 使用示例：
+ * 使用示例： 
  * 
  * 在 Program.cs 或 Startup.cs 中注册：
  * 
@@ -161,7 +164,10 @@ namespace QuickMessage.Modules.Identity.Extensions
  *         builder.Configuration.GetConnectionString("DefaultConnection")));
  * 
  * // 注册身份认证模块（指定数据库上下文类型）
- * builder.Services.AddIdentityModule<ApplicationDbContext>();
+ * builder.Services.AddIdentityModule<ApplicationDbContext>(builder.Configuration);
+ * 
+ * // 或者使用模块化数据库上下文
+ * builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"), builder.Configuration);
  * 
  * // 其他模块注册自己的权限提供者
  * builder.Services.AddPermissionProvider<MessagePermissionProvider>();

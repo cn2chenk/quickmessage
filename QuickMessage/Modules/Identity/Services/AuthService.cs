@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using QuickMessage.Modules.Identity.Configuration;
 using QuickMessage.Modules.Identity.DTOs.Auth;
 using QuickMessage.Modules.Identity.Models;
 using System.Text.RegularExpressions;
@@ -17,19 +20,22 @@ namespace QuickMessage.Modules.Identity.Services
         private readonly IPermissionService _permissionService;
         private readonly IJwtService _jwtService;
         private readonly ILogger<AuthService> _logger;
+        private readonly IdentitySettings _identitySettings;
 
         public AuthService(
             UserManager<User> userManager,
             RoleManager<Role> roleManager,
             IPermissionService permissionService,
             IJwtService jwtService,
-            ILogger<AuthService> logger)
+            ILogger<AuthService> logger,
+            IOptions<IdentitySettings> identitySettings)
         {
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
             _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _jwtService = jwtService ?? throw new ArgumentNullException(nameof(jwtService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _identitySettings = identitySettings?.Value ?? throw new ArgumentNullException(nameof(identitySettings));
         }
 
         /// <summary>
@@ -147,6 +153,17 @@ namespace QuickMessage.Modules.Identity.Services
         {
             try
             {
+                // 检查是否允许用户注册
+                if (!_identitySettings.AllowUserRegistration)
+                {
+                    return new RegisterResult
+                    {
+                        Success = false,
+                        ErrorMessage = "系统已关闭用户注册功能",
+                        ErrorCode = "REGISTRATION_DISABLED"
+                    };
+                }
+
                 // 验证输入参数
                 var validationResult = ValidateRegisterRequest(request);
                 if (!validationResult.IsValid)
