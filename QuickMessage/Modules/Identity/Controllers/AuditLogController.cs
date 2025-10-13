@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuickMessage.Infrastructure.Common.Models;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.DTOs.AuditLog;
 using QuickMessage.Modules.Identity.Models;
@@ -77,9 +78,8 @@ namespace QuickMessage.Modules.Identity.Controllers
                     IsSystemOperation = log.IsSystemOperation
                 }).ToList();
 
-                return Ok(new
+                return Ok(ApiResponse<object>.Success(new
                 {
-                    success = true,
                     data = logDtos,
                     pagination = new
                     {
@@ -88,12 +88,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                         totalCount,
                         totalPages = (int)Math.Ceiling((double)totalCount / pageSize)
                     }
-                });
+                }));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取审计日志列表时发生错误");
-                return StatusCode(500, new { success = false, message = "获取审计日志列表失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取审计日志列表失败，请稍后再试"));
             }
         }
 
@@ -111,7 +111,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var log = await _auditLogService.GetAuditLogAsync(id);
                 if (log == null)
                 {
-                    return NotFound(new { success = false, message = "审计日志不存在" });
+                    return NotFound(ApiResponse.Failed("审计日志不存在"));
                 }
 
                 var logDto = new AuditLogDetailDto
@@ -139,12 +139,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     Properties = log.Properties
                 };
 
-                return Ok(new { success = true, data = logDto });
+                return Ok(ApiResponse<AuditLogDetailDto>.Success(logDto));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"获取审计日志详情时发生错误，LogId: {id}");
-                return StatusCode(500, new { success = false, message = "获取审计日志详情失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取审计日志详情失败，请稍后再试"));
             }
         }
 
@@ -163,7 +163,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 
                 if (!result)
                 {
-                    return NotFound(new { success = false, message = "审计日志不存在" });
+                    return NotFound(ApiResponse.Failed("审计日志不存在"));
                 }
 
                 // 记录删除操作
@@ -177,12 +177,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     httpContext: HttpContext,
                     isSensitive: true);
 
-                return Ok(new { success = true, message = "审计日志删除成功" });
+                return Ok(ApiResponse.Success("审计日志删除成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"删除审计日志时发生错误，LogId: {id}");
-                return StatusCode(500, new { success = false, message = "删除审计日志失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("删除审计日志失败，请稍后再试"));
             }
         }
 
@@ -199,7 +199,7 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (request.LogIds == null || !request.LogIds.Any())
                 {
-                    return BadRequest(new { success = false, message = "请选择要删除的审计日志" });
+                    return BadRequest(ApiResponse.Failed("请选择要删除的审计日志"));
                 }
 
                 var deletedCount = await _auditLogService.DeleteAuditLogsAsync(request.LogIds);
@@ -215,12 +215,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     isSensitive: true,
                     properties: new { deletedCount, logIds = request.LogIds });
 
-                return Ok(new { success = true, message = $"成功删除 {deletedCount} 条审计日志", deletedCount });
+                return Ok(ApiResponse<object>.Success(new { deletedCount }, $"成功删除 {deletedCount} 条审计日志"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "批量删除审计日志时发生错误");
-                return StatusCode(500, new { success = false, message = "批量删除审计日志失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("批量删除审计日志失败，请稍后再试"));
             }
         }
 
@@ -249,12 +249,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     isSensitive: true,
                     properties: new { retentionDays, deletedCount });
 
-                return Ok(new { success = true, message = $"成功清理 {deletedCount} 条过期审计日志", deletedCount });
+                return Ok(ApiResponse<object>.Success(new { deletedCount }, $"成功清理 {deletedCount} 条过期审计日志"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "清理过期审计日志时发生错误");
-                return StatusCode(500, new { success = false, message = "清理过期审计日志失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("清理过期审计日志失败，请稍后再试"));
             }
         }
 
@@ -274,12 +274,12 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 var statistics = await _auditLogService.GetStatisticsAsync(startTime, endTime);
 
-                return Ok(new { success = true, data = statistics });
+                return Ok(ApiResponse<object>.Success(statistics));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取审计日志统计信息时发生错误");
-                return StatusCode(500, new { success = false, message = "获取统计信息失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取统计信息失败，请稍后再试"));
             }
         }
 
@@ -332,7 +332,7 @@ namespace QuickMessage.Modules.Identity.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "导出审计日志时发生错误");
-                return StatusCode(500, new { success = false, message = "导出审计日志失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("导出审计日志失败，请稍后再试"));
             }
         }
     }

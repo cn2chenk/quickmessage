@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuickMessage.Infrastructure.Common.Models;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.DTOs.Permission;
 using QuickMessage.Modules.Identity.Permissions;
@@ -61,12 +62,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     .OrderBy(g => g.Name)
                     .ToList();
 
-                return Ok(new { success = true, data = permissions });
+                return Ok(ApiResponse<object>.Success(permissions));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取权限列表时发生错误");
-                return StatusCode(500, new { success = false, message = "获取权限列表失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取权限列表失败，请稍后再试"));
             }
         }
 
@@ -83,7 +84,7 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (string.IsNullOrWhiteSpace(group))
                 {
-                    return BadRequest(new { success = false, message = "分组名称不能为空" });
+                    return BadRequest(ApiResponse.Failed("分组名称不能为空"));
                 }
 
                 var permissions = _permissionManager.GetPermissionsByGroup(group)
@@ -100,12 +101,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     })
                     .ToList();
 
-                return Ok(new { success = true, data = permissions });
+                return Ok(ApiResponse<object>.Success(permissions));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"根据分组获取权限时发生错误，Group: {group}");
-                return StatusCode(500, new { success = false, message = "获取权限失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取权限失败，请稍后再试"));
             }
         }
 
@@ -128,12 +129,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     .OrderBy(g => g.Name)
                     .ToList();
 
-                return Ok(new { success = true, data = groups });
+                return Ok(ApiResponse<object>.Success(groups));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取权限分组时发生错误");
-                return StatusCode(500, new { success = false, message = "获取权限分组失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取权限分组失败，请稍后再试"));
             }
         }
 
@@ -149,7 +150,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (string.IsNullOrWhiteSpace(userId))
                 {
-                    return BadRequest(new { success = false, message = "无效的用户信息" });
+                    return BadRequest(ApiResponse.Failed("无效的用户信息"));
                 }
 
                 var permissions = await _permissionService.GetUserPermissionsAsync(userId);
@@ -184,12 +185,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     .OrderBy(g => g.Group)
                     .ToList();
 
-                return Ok(new { success = true, data = groupedPermissions });
+                return Ok(ApiResponse<object>.Success(groupedPermissions));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取当前用户权限时发生错误");
-                return StatusCode(500, new { success = false, message = "获取用户权限失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取用户权限失败，请稍后再试"));
             }
         }
 
@@ -205,13 +206,13 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (request.Permissions == null || !request.Permissions.Any())
                 {
-                    return BadRequest(new { success = false, message = "权限列表不能为空" });
+                    return BadRequest(ApiResponse.Failed("权限列表不能为空"));
                 }
 
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (string.IsNullOrWhiteSpace(userId))
                 {
-                    return BadRequest(new { success = false, message = "无效的用户信息" });
+                    return BadRequest(ApiResponse.Failed("无效的用户信息"));
                 }
 
                 bool hasPermission;
@@ -224,12 +225,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     hasPermission = await _permissionService.HasAnyPermissionAsync(userId, request.Permissions.ToArray());
                 }
 
-                return Ok(new { success = true, hasPermission });
+                return Ok(ApiResponse<object>.Success(new { hasPermission }));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "检查用户权限时发生错误");
-                return StatusCode(500, new { success = false, message = "检查权限失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("检查权限失败，请稍后再试"));
             }
         }
 
@@ -253,12 +254,12 @@ namespace QuickMessage.Modules.Identity.Controllers
 
                 _logger.LogInformation("权限缓存刷新成功");
 
-                return Ok(new { success = true, message = "权限缓存刷新成功" });
+                return Ok(ApiResponse.Success("权限缓存刷新成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "刷新权限缓存时发生错误");
-                return StatusCode(500, new { success = false, message = "刷新权限缓存失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("刷新权限缓存失败，请稍后再试"));
             }
         }
     }

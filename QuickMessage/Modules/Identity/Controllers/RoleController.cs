@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuickMessage.Infrastructure.Common.Models;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
@@ -93,9 +94,8 @@ namespace QuickMessage.Modules.Identity.Controllers
                     }
                 }
 
-                return Ok(new
+                return Ok(ApiResponse<object>.Success(new
                 {
-                    success = true,
                     data = roles,
                     pagination = new
                     {
@@ -104,12 +104,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                         totalCount,
                         totalPages = (int)Math.Ceiling((double)totalCount / pageSize)
                     }
-                });
+                }));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取角色列表时发生错误");
-                return StatusCode(500, new { success = false, message = "获取角色列表失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取角色列表失败，请稍后再试"));
             }
         }
 
@@ -127,7 +127,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var role = await _roleManager.FindByIdAsync(id);
                 if (role == null)
                 {
-                    return NotFound(new { success = false, message = "角色不存在" });
+                    return NotFound(ApiResponse.Failed("角色不存在"));
                 }
 
                 // 获取角色权限
@@ -158,12 +158,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     Users = userList.Cast<object>().ToList()
                 };
 
-                return Ok(new { success = true, data = roleDetail });
+                return Ok(ApiResponse<RoleDetail>.Success(roleDetail));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"获取角色详细信息时发生错误，RoleId: {id}");
-                return StatusCode(500, new { success = false, message = "获取角色信息失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取角色信息失败，请稍后再试"));
             }
         }
 
@@ -180,14 +180,14 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    return BadRequest(new { success = false, message = "输入参数无效" });
+                    return BadRequest(ApiResponse.Failed("输入参数无效"));
                 }
 
                 // 检查角色名是否已存在
                 var existingRole = await _roleManager.FindByNameAsync(request.Name);
                 if (existingRole != null)
                 {
-                    return BadRequest(new { success = false, message = "角色名已存在" });
+                    return BadRequest(ApiResponse.Failed("角色名已存在"));
                 }
 
                 // 创建角色
@@ -210,7 +210,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "创建角色失败", errors });
+                    return BadRequest(ApiResponse.Failed("创建角色失败", errors));
                 }
 
                 // 分配权限
@@ -221,12 +221,12 @@ namespace QuickMessage.Modules.Identity.Controllers
 
                 _logger.LogInformation($"角色 {role.Name} 创建成功");
 
-                return Ok(new { success = true, message = "角色创建成功", roleId = role.Id });
+                return Ok(ApiResponse<object>.Success(new { roleId = role.Id }, "角色创建成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "创建角色时发生错误");
-                return StatusCode(500, new { success = false, message = "创建角色失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("创建角色失败，请稍后再试"));
             }
         }
 
@@ -244,13 +244,13 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    return BadRequest(new { success = false, message = "输入参数无效" });
+                    return BadRequest(ApiResponse.Failed("输入参数无效"));
                 }
 
                 var role = await _roleManager.FindByIdAsync(id);
                 if (role == null)
                 {
-                    return NotFound(new { success = false, message = "角色不存在" });
+                    return NotFound(ApiResponse.Failed("角色不存在"));
                 }
 
                 // 更新角色信息
@@ -286,17 +286,17 @@ namespace QuickMessage.Modules.Identity.Controllers
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "更新角色失败", errors });
+                    return BadRequest(ApiResponse.Failed("更新角色失败", errors));
                 }
 
                 _logger.LogInformation($"角色 {role.Name} 信息更新成功");
 
-                return Ok(new { success = true, message = "角色信息更新成功" });
+                return Ok(ApiResponse.Success("角色信息更新成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"更新角色信息时发生错误，RoleId: {id}");
-                return StatusCode(500, new { success = false, message = "更新角色信息失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("更新角色信息失败，请稍后再试"));
             }
         }
 
@@ -314,37 +314,37 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var role = await _roleManager.FindByIdAsync(id);
                 if (role == null)
                 {
-                    return NotFound(new { success = false, message = "角色不存在" });
+                    return NotFound(ApiResponse.Failed("角色不存在"));
                 }
 
                 // 内置角色不允许删除
                 if (role.IsBuiltIn)
                 {
-                    return BadRequest(new { success = false, message = "内置角色不允许删除" });
+                    return BadRequest(ApiResponse.Failed("内置角色不允许删除"));
                 }
 
                 // 检查是否有用户使用该角色
                 var usersInRole = await _userManager.GetUsersInRoleAsync(role.Name!);
                 if (usersInRole.Any())
                 {
-                    return BadRequest(new { success = false, message = "该角色下还有用户，无法删除" });
+                    return BadRequest(ApiResponse.Failed("该角色下还有用户，无法删除"));
                 }
 
                 var result = await _roleManager.DeleteAsync(role);
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "删除角色失败", errors });
+                    return BadRequest(ApiResponse.Failed("删除角色失败", errors));
                 }
 
                 _logger.LogInformation($"角色 {role.Name} 删除成功");
 
-                return Ok(new { success = true, message = "角色删除成功" });
+                return Ok(ApiResponse.Success("角色删除成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"删除角色时发生错误，RoleId: {id}");
-                return StatusCode(500, new { success = false, message = "删除角色失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("删除角色失败，请稍后再试"));
             }
         }
 
@@ -362,13 +362,13 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    return BadRequest(new { success = false, message = "输入参数无效" });
+                    return BadRequest(ApiResponse.Failed("输入参数无效"));
                 }
 
                 var role = await _roleManager.FindByIdAsync(id);
                 if (role == null)
                 {
-                    return NotFound(new { success = false, message = "角色不存在" });
+                    return NotFound(ApiResponse.Failed("角色不存在"));
                 }
 
                 // 验证权限是否存在
@@ -376,19 +376,19 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var invalidPermissions = request.Permissions.Where(p => !allPermissions.Contains(p)).ToList();
                 if (invalidPermissions.Any())
                 {
-                    return BadRequest(new { success = false, message = "包含无效的权限", invalidPermissions });
+                    return BadRequest(ApiResponse.Failed("包含无效的权限", invalidPermissions));
                 }
 
                 await _permissionService.AssignPermissionsToRoleAsync(role.Id, request.Permissions.ToList());
 
                 _logger.LogInformation($"为角色 {role.Name} 分配了 {request.Permissions.Count} 个权限");
 
-                return Ok(new { success = true, message = "权限分配成功" });
+                return Ok(ApiResponse.Success("权限分配成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"为角色分配权限时发生错误，RoleId: {id}");
-                return StatusCode(500, new { success = false, message = "权限分配失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("权限分配失败，请稍后再试"));
             }
         }
 
@@ -418,12 +418,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     })
                     .OrderBy(g => g.group);
 
-                return Ok(new { success = true, data = permissions });
+                return Ok(ApiResponse<object>.Success(permissions));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取权限列表时发生错误");
-                return StatusCode(500, new { success = false, message = "获取权限列表失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取权限列表失败，请稍后再试"));
             }
         }
 
@@ -441,17 +441,17 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var role = await _roleManager.FindByIdAsync(id);
                 if (role == null)
                 {
-                    return NotFound(new { success = false, message = "角色不存在" });
+                    return NotFound(ApiResponse.Failed("角色不存在"));
                 }
 
                 var permissions = await _permissionService.GetRolePermissionsAsync(role.Id);
 
-                return Ok(new { success = true, data = permissions });
+                return Ok(ApiResponse<object>.Success(permissions));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"获取角色权限时发生错误，RoleId: {id}");
-                return StatusCode(500, new { success = false, message = "获取角色权限失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取角色权限失败，请稍后再试"));
             }
         }
     }

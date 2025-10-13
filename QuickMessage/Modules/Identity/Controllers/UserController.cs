@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuickMessage.Infrastructure.Common.Models;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
@@ -79,9 +80,8 @@ namespace QuickMessage.Modules.Identity.Controllers
                     })
                     .ToListAsync();
 
-                return Ok(new
+                return Ok(ApiResponse<object>.Success(new
                 {
-                    success = true,
                     data = users,
                     pagination = new
                     {
@@ -90,12 +90,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                         totalCount,
                         totalPages = (int)Math.Ceiling((double)totalCount / pageSize)
                     }
-                });
+                }));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取用户列表时发生错误");
-                return StatusCode(500, new { success = false, message = "获取用户列表失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取用户列表失败，请稍后再试"));
             }
         }
 
@@ -113,7 +113,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var user = await _userManager.FindByIdAsync(id);
                 if (user == null)
                 {
-                    return NotFound(new { success = false, message = "用户不存在" });
+                    return NotFound(ApiResponse.Failed("用户不存在"));
                 }
 
                 var roles = await _userManager.GetRolesAsync(user);
@@ -135,12 +135,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     Permissions = permissions
                 };
 
-                return Ok(new { success = true, data = userDetail });
+                return Ok(ApiResponse<UserDetail>.Success(userDetail));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"获取用户详细信息时发生错误，UserId: {id}");
-                return StatusCode(500, new { success = false, message = "获取用户信息失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取用户信息失败，请稍后再试"));
             }
         }
 
@@ -157,21 +157,21 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    return BadRequest(new { success = false, message = "输入参数无效" });
+                    return BadRequest(ApiResponse.Failed("输入参数无效"));
                 }
 
                 // 检查用户名是否已存在
                 var existingUser = await _userManager.FindByNameAsync(request.UserName);
                 if (existingUser != null)
                 {
-                    return BadRequest(new { success = false, message = "用户名已存在" });
+                    return BadRequest(ApiResponse.Failed("用户名已存在"));
                 }
 
                 // 检查邮箱是否已存在
                 existingUser = await _userManager.FindByEmailAsync(request.Email);
                 if (existingUser != null)
                 {
-                    return BadRequest(new { success = false, message = "邮箱已存在" });
+                    return BadRequest(ApiResponse.Failed("邮箱已存在"));
                 }
 
                 // 创建用户
@@ -194,7 +194,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "创建用户失败", errors });
+                    return BadRequest(ApiResponse.Failed("创建用户失败", errors));
                 }
 
                 // 分配角色
@@ -218,12 +218,12 @@ namespace QuickMessage.Modules.Identity.Controllers
 
                 _logger.LogInformation($"用户 {user.UserName} 创建成功");
 
-                return Ok(new { success = true, message = "用户创建成功", userId = user.Id });
+                return Ok(ApiResponse<object>.Success(new { userId = user.Id }, "用户创建成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "创建用户时发生错误");
-                return StatusCode(500, new { success = false, message = "创建用户失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("创建用户失败，请稍后再试"));
             }
         }
 
@@ -241,13 +241,13 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    return BadRequest(new { success = false, message = "输入参数无效" });
+                    return BadRequest(ApiResponse.Failed("输入参数无效"));
                 }
 
                 var user = await _userManager.FindByIdAsync(id);
                 if (user == null)
                 {
-                    return NotFound(new { success = false, message = "用户不存在" });
+                    return NotFound(ApiResponse.Failed("用户不存在"));
                 }
 
                 // 更新用户信息
@@ -315,17 +315,17 @@ namespace QuickMessage.Modules.Identity.Controllers
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "更新用户失败", errors });
+                    return BadRequest(ApiResponse.Failed("更新用户失败", errors));
                 }
 
                 _logger.LogInformation($"用户 {user.UserName} 信息更新成功");
 
-                return Ok(new { success = true, message = "用户信息更新成功" });
+                return Ok(ApiResponse.Success("用户信息更新成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"更新用户信息时发生错误，UserId: {id}");
-                return StatusCode(500, new { success = false, message = "更新用户信息失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("更新用户信息失败，请稍后再试"));
             }
         }
 
@@ -343,24 +343,24 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var user = await _userManager.FindByIdAsync(id);
                 if (user == null)
                 {
-                    return NotFound(new { success = false, message = "用户不存在" });
+                    return NotFound(ApiResponse.Failed("用户不存在"));
                 }
 
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "删除用户失败", errors });
+                    return BadRequest(ApiResponse.Failed("删除用户失败", errors));
                 }
 
                 _logger.LogInformation($"用户 {user.UserName} 删除成功");
 
-                return Ok(new { success = true, message = "用户删除成功" });
+                return Ok(ApiResponse.Success("用户删除成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"删除用户时发生错误，UserId: {id}");
-                return StatusCode(500, new { success = false, message = "删除用户失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("删除用户失败，请稍后再试"));
             }
         }
 
@@ -378,13 +378,13 @@ namespace QuickMessage.Modules.Identity.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    return BadRequest(new { success = false, message = "输入参数无效" });
+                    return BadRequest(ApiResponse.Failed("输入参数无效"));
                 }
 
                 var user = await _userManager.FindByIdAsync(id);
                 if (user == null)
                 {
-                    return NotFound(new { success = false, message = "用户不存在" });
+                    return NotFound(ApiResponse.Failed("用户不存在"));
                 }
 
                 // 生成重置令牌
@@ -395,17 +395,17 @@ namespace QuickMessage.Modules.Identity.Controllers
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "重置密码失败", errors });
+                    return BadRequest(ApiResponse.Failed("重置密码失败", errors));
                 }
 
                 _logger.LogInformation($"用户 {user.UserName} 密码重置成功");
 
-                return Ok(new { success = true, message = "密码重置成功" });
+                return Ok(ApiResponse.Success("密码重置成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"重置用户密码时发生错误，UserId: {id}");
-                return StatusCode(500, new { success = false, message = "重置密码失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("重置密码失败，请稍后再试"));
             }
         }
 
@@ -424,7 +424,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var user = await _userManager.FindByIdAsync(id);
                 if (user == null)
                 {
-                    return NotFound(new { success = false, message = "用户不存在" });
+                    return NotFound(ApiResponse.Failed("用户不存在"));
                 }
 
                 user.IsEnabled = request.IsEnabled;
@@ -434,18 +434,18 @@ namespace QuickMessage.Modules.Identity.Controllers
                 if (!result.Succeeded)
                 {
                     var errors = result.Errors.Select(e => e.Description).ToList();
-                    return BadRequest(new { success = false, message = "操作失败", errors });
+                    return BadRequest(ApiResponse.Failed("操作失败", errors));
                 }
 
                 var action = request.IsEnabled ? "启用" : "禁用";
                 _logger.LogInformation($"用户 {user.UserName} {action}成功");
 
-                return Ok(new { success = true, message = $"用户{action}成功" });
+                return Ok(ApiResponse.Success($"用户{action}成功"));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"启用/禁用用户时发生错误，UserId: {id}");
-                return StatusCode(500, new { success = false, message = "操作失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("操作失败，请稍后再试"));
             }
         }
 
@@ -461,13 +461,13 @@ namespace QuickMessage.Modules.Identity.Controllers
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 if (string.IsNullOrWhiteSpace(userId))
                 {
-                    return BadRequest(new { success = false, message = "无效的用户信息" });
+                    return BadRequest(ApiResponse.Failed("无效的用户信息"));
                 }
 
                 var user = await _userManager.FindByIdAsync(userId);
                 if (user == null)
                 {
-                    return NotFound(new { success = false, message = "用户不存在" });
+                    return NotFound(ApiResponse.Failed("用户不存在"));
                 }
 
                 var roles = await _userManager.GetRolesAsync(user);
@@ -489,12 +489,12 @@ namespace QuickMessage.Modules.Identity.Controllers
                     Permissions = permissions
                 };
 
-                return Ok(new { success = true, data = userDetail });
+                return Ok(ApiResponse<UserDetail>.Success(userDetail));
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "获取当前用户信息时发生错误");
-                return StatusCode(500, new { success = false, message = "获取用户信息失败，请稍后再试" });
+                return StatusCode(500, ApiResponse.Failed("获取用户信息失败，请稍后再试"));
             }
         }
     }
