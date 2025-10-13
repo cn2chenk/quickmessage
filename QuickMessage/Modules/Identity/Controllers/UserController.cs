@@ -21,15 +21,18 @@ namespace QuickMessage.Modules.Identity.Controllers
     public class UserController : ControllerBase
     {
         private readonly UserManager<User> _userManager;
+        private readonly RoleManager<Role> _roleManager;
         private readonly IPermissionService _permissionService;
         private readonly ILogger<UserController> _logger;
 
         public UserController(
             UserManager<User> userManager,
+            RoleManager<Role> roleManager,
             IPermissionService permissionService,
             ILogger<UserController> logger)
         {
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
+            _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
             _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
@@ -197,8 +200,20 @@ namespace QuickMessage.Modules.Identity.Controllers
                 // 分配角色
                 if (request.RoleIds != null && request.RoleIds.Any())
                 {
-                    // 这里需要根据RoleIds获取RoleNames
-                    // 暂时跳过，因为需要注入RoleManager
+                    var roleNames = new List<string>();
+                    foreach (var roleId in request.RoleIds)
+                    {
+                        var role = await _roleManager.FindByIdAsync(roleId);
+                        if (role != null)
+                        {
+                            roleNames.Add(role.Name!);
+                        }
+                    }
+                    
+                    if (roleNames.Any())
+                    {
+                        await _userManager.AddToRolesAsync(user, roleNames);
+                    }
                 }
 
                 _logger.LogInformation($"用户 {user.UserName} 创建成功");
@@ -266,8 +281,33 @@ namespace QuickMessage.Modules.Identity.Controllers
                     user.Preferences = request.Preferences;
                 if (request.RoleIds != null)
                 {
-                    // 这里需要根据RoleIds获取RoleNames
-                    // 暂时跳过，因为需要注入RoleManager
+                    // 获取当前用户角色
+                    var currentRoles = await _userManager.GetRolesAsync(user);
+                    
+                    // 获取新的角色名称
+                    var newRoleNames = new List<string>();
+                    foreach (var roleId in request.RoleIds)
+                    {
+                        var role = await _roleManager.FindByIdAsync(roleId);
+                        if (role != null)
+                        {
+                            newRoleNames.Add(role.Name!);
+                        }
+                    }
+                    
+                    // 移除不再拥有的角色
+                    var rolesToRemove = currentRoles.Except(newRoleNames).ToList();
+                    if (rolesToRemove.Any())
+                    {
+                        await _userManager.RemoveFromRolesAsync(user, rolesToRemove);
+                    }
+                    
+                    // 添加新角色
+                    var rolesToAdd = newRoleNames.Except(currentRoles).ToList();
+                    if (rolesToAdd.Any())
+                    {
+                        await _userManager.AddToRolesAsync(user, rolesToAdd);
+                    }
                 }
                 user.UpdatedAt = DateTime.UtcNow;
 

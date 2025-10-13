@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Services;
 using QuickMessage.Modules.Identity.DTOs.Auth;
 using System.Security.Claims;
@@ -15,13 +17,19 @@ namespace QuickMessage.Modules.Identity.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly UserManager<User> _userManager;
+        private readonly IPermissionService _permissionService;
         private readonly ILogger<AuthController> _logger;
 
         public AuthController(
             IAuthService authService,
+            UserManager<User> userManager,
+            IPermissionService permissionService,
             ILogger<AuthController> logger)
         {
             _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+            _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
+            _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
@@ -234,7 +242,7 @@ namespace QuickMessage.Modules.Identity.Controllers
         /// <returns>用户信息</returns>
         [HttpGet("profile")]
         [Authorize]
-        public IActionResult GetProfile()
+        public async Task<IActionResult> GetProfile()
         {
             try
             {
@@ -244,10 +252,30 @@ namespace QuickMessage.Modules.Identity.Controllers
                     return BadRequest(new { success = false, message = "无效的用户信息" });
                 }
 
-                // 这里需要实现获取用户详细信息的方法
-                // 可以注入 UserManager 或者创建一个专门的 UserService
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user == null)
+                {
+                    return NotFound(new { success = false, message = "用户不存在" });
+                }
+
+                var roles = await _userManager.GetRolesAsync(user);
+                var permissions = await _permissionService.GetUserPermissionsAsync(user.Id);
+
+                var userInfo = new DTOs.Auth.UserInfo
+                {
+                    Id = user.Id,
+                    UserName = user.UserName ?? string.Empty,
+                    Email = user.Email ?? string.Empty,
+                    RealName = user.RealName,
+                    Avatar = user.Avatar,
+                    IsEnabled = user.IsEnabled,
+                    CreatedAt = user.CreatedAt,
+                    LastLoginAt = user.LastLoginAt,
+                    Permissions = permissions,
+                    Roles = roles.ToList()
+                };
                 
-                return Ok(new { success = true, message = "获取用户信息成功" });
+                return Ok(new { success = true, data = userInfo });
             }
             catch (Exception ex)
             {

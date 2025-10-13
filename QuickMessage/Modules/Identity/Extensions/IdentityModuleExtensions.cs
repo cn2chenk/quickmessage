@@ -56,8 +56,8 @@ namespace QuickMessage.Modules.Identity.Extensions
             // 4. 注册JWT服务
             services.AddScoped<IJwtService, JwtService>();
 
-            // 5. 注册JWT服务
-            services.AddScoped<IJwtService, JwtService>();
+            // 5. 注册权限管理器
+            services.AddSingleton<IPermissionManager, PermissionManager>();
 
             // 6. 注册认证服务
             services.AddScoped<IAuthService, AuthService>();
