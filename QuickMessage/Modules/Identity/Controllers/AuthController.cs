@@ -48,10 +48,10 @@ namespace QuickMessage.Modules.Identity.Controllers
                 
                 if (result.Success)
                 {
-                    return Ok(result);
+                    return Ok(ApiResponse<LoginResult>.Success(result, "登录成功"));
                 }
                 
-                return BadRequest(result);
+                return BadRequest(ApiResponse<LoginResult>.Failed(result.ErrorMessage ?? "登录失败"));
             }
             catch (Exception ex)
             {
@@ -74,16 +74,16 @@ namespace QuickMessage.Modules.Identity.Controllers
                 
                 if (result.Success)
                 {
-                    return Ok(result);
+                    return Ok(ApiResponse<RegisterResult>.Success(result, "注册成功"));
                 }
                 
                 // 如果是注册功能被关闭，返回403 Forbidden状态码
                 if (result.ErrorCode == "REGISTRATION_DISABLED")
                 {
-                    return StatusCode(403, result);
+                    return StatusCode(403, ApiResponse<RegisterResult>.Failed(result.ErrorMessage ?? "注册功能已关闭"));
                 }
                 
-                return BadRequest(result);
+                return BadRequest(ApiResponse<RegisterResult>.Failed(result.ErrorMessage ?? "注册失败", result.ValidationErrors));
             }
             catch (Exception ex)
             {
@@ -111,10 +111,10 @@ namespace QuickMessage.Modules.Identity.Controllers
                 
                 if (result.Success)
                 {
-                    return Ok(result);
+                    return Ok(ApiResponse<TokenRefreshResult>.Success(result, "令牌刷新成功"));
                 }
                 
-                return BadRequest(result);
+                return BadRequest(ApiResponse<TokenRefreshResult>.Failed(result.ErrorMessage ?? "令牌刷新失败"));
             }
             catch (Exception ex)
             {
@@ -143,10 +143,10 @@ namespace QuickMessage.Modules.Identity.Controllers
                 
                 if (result.Success)
                 {
-                    return Ok(result);
+                    return Ok(ApiResponse<LogoutResult>.Success(result, "登出成功"));
                 }
                 
-                return BadRequest(result);
+                return BadRequest(ApiResponse<LogoutResult>.Failed(result.ErrorMessage ?? "登出失败"));
             }
             catch (Exception ex)
             {
@@ -181,10 +181,10 @@ namespace QuickMessage.Modules.Identity.Controllers
                 
                 if (result.Success)
                 {
-                    return Ok(result);
+                    return Ok(ApiResponse<ChangePasswordResult>.Success(result, "密码修改成功"));
                 }
                 
-                return BadRequest(result);
+                return BadRequest(ApiResponse<ChangePasswordResult>.Failed(result.ErrorMessage ?? "密码修改失败", result.ValidationErrors));
             }
             catch (Exception ex)
             {
