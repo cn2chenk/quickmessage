@@ -22,9 +22,7 @@ namespace QuickMessage.Modules.Identity.Controllers
         private readonly IAuditLogService _auditLogService;
         private readonly ILogger<AuditLogController> _logger;
 
-        public AuditLogController(
-            IAuditLogService auditLogService,
-            ILogger<AuditLogController> logger)
+        public AuditLogController(IAuditLogService auditLogService, ILogger<AuditLogController> logger)
         {
             _auditLogService = auditLogService ?? throw new ArgumentNullException(nameof(auditLogService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -44,15 +42,7 @@ namespace QuickMessage.Modules.Identity.Controllers
         /// <returns>审计日志列表</returns>
         [HttpGet]
         [RequirePermission(IdentityPermissions.AuditLogs.View)]
-        public async Task<IActionResult> GetAuditLogs(
-            [FromQuery] int page = 1,
-            [FromQuery] int pageSize = 20,
-            [FromQuery] string? userId = null,
-            [FromQuery] string? action = null,
-            [FromQuery] string? module = null,
-            [FromQuery] string? result = null,
-            [FromQuery] DateTime? startTime = null,
-            [FromQuery] DateTime? endTime = null)
+        public async Task<IActionResult> GetAuditLogs([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? userId = null, [FromQuery] string? action = null, [FromQuery] string? module = null, [FromQuery] string? result = null, [FromQuery] DateTime? startTime = null, [FromQuery] DateTime? endTime = null)
         {
             try
             {
@@ -266,9 +256,7 @@ namespace QuickMessage.Modules.Identity.Controllers
         /// <returns>统计信息</returns>
         [HttpGet("statistics")]
         [RequirePermission(IdentityPermissions.AuditLogs.View)]
-        public async Task<IActionResult> GetStatistics(
-            [FromQuery] DateTime? startTime = null,
-            [FromQuery] DateTime? endTime = null)
+        public async Task<IActionResult> GetStatistics([FromQuery] DateTime? startTime = null, [FromQuery] DateTime? endTime = null)
         {
             try
             {

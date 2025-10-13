@@ -15,9 +15,7 @@ namespace QuickMessage.Modules.Identity.Services
         private readonly ILogger<AuditLogService> _logger;
         private readonly IServiceProvider _serviceProvider;
 
-        public AuditLogService(
-            ILogger<AuditLogService> logger,
-            IServiceProvider serviceProvider)
+        public AuditLogService(ILogger<AuditLogService> logger, IServiceProvider serviceProvider)
         {
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
@@ -26,26 +24,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录审计日志
         /// </summary>
-        public Task<string> LogAsync(
-            string action,
-            string description,
-            string module,
-            string result,
-            string? userId = null,
-            string? userName = null,
-            string? entityType = null,
-            string? entityId = null,
-            object? oldValues = null,
-            object? newValues = null,
-            string? errorMessage = null,
-            string? ipAddress = null,
-            string? userAgent = null,
-            string? requestPath = null,
-            string? requestMethod = null,
-            long? duration = null,
-            bool isSensitive = false,
-            bool isSystemOperation = false,
-            object? properties = null)
+        public Task<string> LogAsync(string action, string description, string module, string result, string? userId = null, string? userName = null, string? entityType = null, string? entityId = null, object? oldValues = null, object? newValues = null, string? errorMessage = null, string? ipAddress = null, string? userAgent = null, string? requestPath = null, string? requestMethod = null, long? duration = null, bool isSensitive = false, bool isSystemOperation = false, object? properties = null)
         {
             try
             {
@@ -99,19 +78,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录成功操作日志
         /// </summary>
-        public async Task<string> LogSuccessAsync(
-            string action,
-            string description,
-            string module,
-            ClaimsPrincipal? user = null,
-            string? entityType = null,
-            string? entityId = null,
-            object? oldValues = null,
-            object? newValues = null,
-            HttpContext? httpContext = null,
-            long? duration = null,
-            bool isSensitive = false,
-            object? properties = null)
+        public async Task<string> LogSuccessAsync(string action, string description, string module, ClaimsPrincipal? user = null, string? entityType = null, string? entityId = null, object? oldValues = null, object? newValues = null, HttpContext? httpContext = null, long? duration = null, bool isSensitive = false, object? properties = null)
         {
             var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
             var userName = user?.FindFirstValue(ClaimTypes.Name);
@@ -141,18 +108,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录失败操作日志
         /// </summary>
-        public async Task<string> LogFailureAsync(
-            string action,
-            string description,
-            string module,
-            string errorMessage,
-            ClaimsPrincipal? user = null,
-            string? entityType = null,
-            string? entityId = null,
-            HttpContext? httpContext = null,
-            long? duration = null,
-            bool isSensitive = false,
-            object? properties = null)
+        public async Task<string> LogFailureAsync(string action, string description, string module, string errorMessage, ClaimsPrincipal? user = null, string? entityType = null, string? entityId = null, HttpContext? httpContext = null, long? duration = null, bool isSensitive = false, object? properties = null)
         {
             var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
             var userName = user?.FindFirstValue(ClaimTypes.Name);
@@ -181,12 +137,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录登录日志
         /// </summary>
-        public async Task<string> LogLoginAsync(
-            string userName,
-            bool success,
-            string? errorMessage = null,
-            string? ipAddress = null,
-            string? userAgent = null)
+        public async Task<string> LogLoginAsync(string userName, bool success, string? errorMessage = null, string? ipAddress = null, string? userAgent = null)
         {
             return await LogAsync(
                 action: success ? AuditLogActions.Login : AuditLogActions.LoginFailed,
@@ -203,10 +154,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录登出日志
         /// </summary>
-        public async Task<string> LogLogoutAsync(
-            string userId,
-            string userName,
-            string? ipAddress = null)
+        public async Task<string> LogLogoutAsync(string userId, string userName, string? ipAddress = null)
         {
             return await LogAsync(
                 action: AuditLogActions.Logout,
@@ -222,12 +170,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录密码变更日志
         /// </summary>
-        public async Task<string> LogPasswordChangeAsync(
-            string userId,
-            string userName,
-            bool success,
-            string? errorMessage = null,
-            string? ipAddress = null)
+        public async Task<string> LogPasswordChangeAsync(string userId, string userName, bool success, string? errorMessage = null, string? ipAddress = null)
         {
             return await LogAsync(
                 action: AuditLogActions.PasswordChanged,
@@ -246,12 +189,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 记录权限检查日志
         /// </summary>
-        public async Task<string> LogPermissionCheckAsync(
-            string userId,
-            string userName,
-            string permission,
-            bool hasPermission,
-            string? ipAddress = null)
+        public async Task<string> LogPermissionCheckAsync(string userId, string userName, string permission, bool hasPermission, string? ipAddress = null)
         {
             return await LogAsync(
                 action: AuditLogActions.CheckPermission,
@@ -266,15 +204,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 获取审计日志列表
         /// </summary>
-        public async Task<(List<AuditLog> logs, int totalCount)> GetAuditLogsAsync(
-            int page = 1,
-            int pageSize = 20,
-            string? userId = null,
-            string? action = null,
-            string? module = null,
-            string? result = null,
-            DateTime? startTime = null,
-            DateTime? endTime = null)
+        public async Task<(List<AuditLog> logs, int totalCount)> GetAuditLogsAsync(int page = 1, int pageSize = 20, string? userId = null, string? action = null, string? module = null, string? result = null, DateTime? startTime = null, DateTime? endTime = null)
         {
             try
             {
@@ -449,9 +379,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 获取审计日志统计信息
         /// </summary>
-        public async Task<QuickMessage.Modules.Identity.DTOs.AuditLog.AuditLogStatistics> GetStatisticsAsync(
-            DateTime? startTime = null,
-            DateTime? endTime = null)
+        public async Task<QuickMessage.Modules.Identity.DTOs.AuditLog.AuditLogStatistics> GetStatisticsAsync(DateTime? startTime = null, DateTime? endTime = null)
         {
             try
             {
@@ -533,12 +461,7 @@ namespace QuickMessage.Modules.Identity.Services
         /// <summary>
         /// 从HTTP上下文中提取信息
         /// </summary>
-        private void ExtractHttpContextInfo(
-            HttpContext? httpContext,
-            out string? ipAddress,
-            out string? userAgent,
-            out string? requestPath,
-            out string? requestMethod)
+        private void ExtractHttpContextInfo(HttpContext? httpContext, out string? ipAddress, out string? userAgent, out string? requestPath, out string? requestMethod)
         {
             ipAddress = null;
             userAgent = null;

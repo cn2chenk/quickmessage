@@ -27,12 +27,7 @@ namespace QuickMessage.Modules.Identity.Controllers
         private readonly IPermissionManager _permissionManager;
         private readonly ILogger<RoleController> _logger;
 
-        public RoleController(
-            RoleManager<Role> roleManager,
-            UserManager<User> userManager,
-            IPermissionService permissionService,
-            IPermissionManager permissionManager,
-            ILogger<RoleController> logger)
+        public RoleController(RoleManager<Role> roleManager, UserManager<User> userManager, IPermissionService permissionService, IPermissionManager permissionManager, ILogger<RoleController> logger)
         {
             _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));

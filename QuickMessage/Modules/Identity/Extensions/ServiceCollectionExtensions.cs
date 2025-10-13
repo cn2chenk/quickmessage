@@ -35,8 +35,7 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// // 在消息模块中注册权限
         /// services.AddPermissionProvider&lt;MessagePermissionProvider&gt;();
         /// </example>
-        public static IServiceCollection AddPermissionProvider<TPermissionProvider>(this IServiceCollection services)
-            where TPermissionProvider : class, IPermissionProvider
+        public static IServiceCollection AddPermissionProvider<TPermissionProvider>(this IServiceCollection services) where TPermissionProvider : class, IPermissionProvider
         {
             services.AddSingleton<IPermissionProvider, TPermissionProvider>();
             return services;

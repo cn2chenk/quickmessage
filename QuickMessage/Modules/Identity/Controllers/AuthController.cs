@@ -22,11 +22,7 @@ namespace QuickMessage.Modules.Identity.Controllers
         private readonly IPermissionService _permissionService;
         private readonly ILogger<AuthController> _logger;
 
-        public AuthController(
-            IAuthService authService,
-            UserManager<User> userManager,
-            IPermissionService permissionService,
-            ILogger<AuthController> logger)
+        public AuthController(IAuthService authService, UserManager<User> userManager, IPermissionService permissionService, ILogger<AuthController> logger)
         {
             _authService = authService ?? throw new ArgumentNullException(nameof(authService));
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));

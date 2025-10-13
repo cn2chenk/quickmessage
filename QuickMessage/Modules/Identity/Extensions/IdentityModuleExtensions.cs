@@ -37,10 +37,7 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// <param name="optionsAction">数据库上下文配置选项</param>
         /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
-        public static IServiceCollection AddIdentityModule(
-            this IServiceCollection services,
-            Action<DbContextOptionsBuilder> optionsAction,
-            IConfiguration configuration)
+        public static IServiceCollection AddIdentityModule(this IServiceCollection services, Action<DbContextOptionsBuilder> optionsAction, IConfiguration configuration)
         {
             // 1. 注册 Identity 模块数据库上下文
             services.AddModuleDbContext<IdentityDbContext>(optionsAction);
@@ -56,8 +53,7 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// <param name="services">服务集合</param>
         /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
-        public static IServiceCollection AddIdentityModule<TContext>(this IServiceCollection services, IConfiguration configuration)
-            where TContext : DbContext
+        public static IServiceCollection AddIdentityModule<TContext>(this IServiceCollection services, IConfiguration configuration) where TContext : DbContext
         {
             // 注册其他服务
             return services.AddIdentityModuleCore<TContext>(configuration);
@@ -70,8 +66,7 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// <param name="services">服务集合</param>
         /// <param name="configuration">配置对象</param>
         /// <returns>服务集合</returns>
-        private static IServiceCollection AddIdentityModuleCore<TContext>(this IServiceCollection services, IConfiguration configuration)
-            where TContext : DbContext
+        private static IServiceCollection AddIdentityModuleCore<TContext>(this IServiceCollection services, IConfiguration configuration) where TContext : DbContext
         {
             // 0. 注册配置设置
             services.Configure<IdentitySettings>(configuration.GetSection("IdentitySettings"));
