@@ -21,13 +21,7 @@ namespace QuickMessage.Modules.Identity.Services
         private readonly ILogger<AuthService> _logger;
         private readonly IdentitySettings _identitySettings;
 
-        public AuthService(
-            UserManager<User> userManager,
-            RoleManager<Role> roleManager,
-            IPermissionService permissionService,
-            IJwtService jwtService,
-            ILogger<AuthService> logger,
-            IOptions<IdentitySettings> identitySettings)
+        public AuthService(UserManager<User> userManager,RoleManager<Role> roleManager,IPermissionService permissionService,IJwtService jwtService,ILogger<AuthService> logger,IOptions<IdentitySettings> identitySettings)
         {
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
             _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));

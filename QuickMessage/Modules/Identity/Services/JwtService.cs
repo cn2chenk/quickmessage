@@ -28,10 +28,7 @@ namespace QuickMessage.Modules.Identity.Services
         private readonly int _accessTokenExpirationMinutes;
         private readonly int _refreshTokenExpirationDays;
 
-        public JwtService(
-            IConfiguration configuration,
-            ILogger<JwtService> logger,
-            IMemoryCache cache)
+        public JwtService(IConfiguration configuration,ILogger<JwtService> logger,IMemoryCache cache)
         {
             _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));

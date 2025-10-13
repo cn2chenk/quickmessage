@@ -24,11 +24,7 @@ namespace QuickMessage.Modules.Identity.Services
         private readonly TimeSpan _userPermissionsCacheDuration = TimeSpan.FromMinutes(10);
         private readonly TimeSpan _rolePermissionsCacheDuration = TimeSpan.FromMinutes(30);
 
-        public PermissionService(
-            UserManager<User> userManager,
-            RoleManager<Role> roleManager,
-            IMemoryCache cache,
-            ILogger<PermissionService> logger)
+        public PermissionService(UserManager<User> userManager, RoleManager<Role> roleManager, IMemoryCache cache, ILogger<PermissionService> logger)
         {
             _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
             _roleManager = roleManager ?? throw new ArgumentNullException(nameof(roleManager));
