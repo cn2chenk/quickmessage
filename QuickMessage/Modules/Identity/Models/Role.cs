@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using QuickMessage.Infrastructure.Database;
+using QuickMessage.Infrastructure.Common.Utils;
 
 namespace QuickMessage.Modules.Identity.Models;
 
@@ -14,7 +15,7 @@ public class Role : IdentityRole<string>, IAuditableEntity
     public Role()
     {
         Id = Guid.NewGuid().ToString();
-        CreatedAt = DateTime.UtcNow;
+        CreatedAt = DateTimeUtils.Now;
     }
 
     /// <summary>

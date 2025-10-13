@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QuickMessage.Infrastructure.Common.Utils;
 using System.Reflection;
 
 namespace QuickMessage.Infrastructure.Database;
@@ -90,11 +91,11 @@ public class ApplicationDbContext : DbContext
             
             if (entry.State == EntityState.Added)
             {
-                auditableEntity.CreatedAt = DateTime.UtcNow;
+                auditableEntity.CreatedAt = DateTimeUtils.Now;
             }
             else
             {
-                auditableEntity.UpdatedAt = DateTime.UtcNow;
+                auditableEntity.UpdatedAt = DateTimeUtils.Now;
             }
         }
     }

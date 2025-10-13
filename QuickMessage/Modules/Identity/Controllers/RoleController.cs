@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuickMessage.Infrastructure.Common.Models;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
@@ -280,7 +281,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 {
                     await _permissionService.AssignPermissionsToRoleAsync(role.Id, request.Permissions);
                 }
-                role.UpdatedAt = DateTime.UtcNow;
+                role.UpdatedAt = DateTimeUtils.Now;
 
                 var result = await _roleManager.UpdateAsync(role);
                 if (!result.Succeeded)

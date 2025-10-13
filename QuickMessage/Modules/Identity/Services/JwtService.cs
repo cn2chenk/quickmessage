@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.IdentityModel.Tokens;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.DTOs.Auth;
 using System.IdentityModel.Tokens.Jwt;
@@ -66,7 +67,7 @@ namespace QuickMessage.Modules.Identity.Services
                     new Claim("avatar", user.Avatar ?? string.Empty),
                     new Claim("is_enabled", user.IsEnabled.ToString()),
                     new Claim("jti", Guid.NewGuid().ToString()),
-                    new Claim("iat", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
+                    new Claim("iat", new DateTimeOffset(DateTimeUtils.Now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
                 };
 
                 // 添加权限声明
@@ -80,7 +81,7 @@ namespace QuickMessage.Modules.Identity.Services
                 var tokenDescriptor = new SecurityTokenDescriptor
                 {
                     Subject = new ClaimsIdentity(claims),
-                    Expires = DateTime.UtcNow.AddMinutes(_accessTokenExpirationMinutes),
+                    Expires = DateTimeUtils.Now.AddMinutes(_accessTokenExpirationMinutes),
                     SigningCredentials = credentials,
                     Issuer = _issuer,
                     Audience = _audience
@@ -120,8 +121,8 @@ namespace QuickMessage.Modules.Identity.Services
                 {
                     UserId = user.Id,
                     UserName = user.UserName,
-                    CreatedAt = DateTime.UtcNow,
-                    ExpiresAt = DateTime.UtcNow.AddDays(_refreshTokenExpirationDays)
+                    CreatedAt = DateTimeUtils.Now,
+                    ExpiresAt = DateTimeUtils.Now.AddDays(_refreshTokenExpirationDays)
                 };
                 
                 _cache.Set(cacheKey, tokenInfo, cacheOptions);
@@ -244,7 +245,7 @@ namespace QuickMessage.Modules.Identity.Services
                     });
                 }
 
-                if (tokenInfo.ExpiresAt < DateTime.UtcNow)
+                if (tokenInfo.ExpiresAt < DateTimeUtils.Now)
                 {
                     // 清除过期的刷新令牌
                     _cache.Remove(cacheKey);
@@ -345,7 +346,7 @@ namespace QuickMessage.Modules.Identity.Services
                     AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(_refreshTokenExpirationDays)
                 };
                 
-                _cache.Set(cacheKey, DateTime.UtcNow, cacheOptions);
+                _cache.Set(cacheKey, DateTimeUtils.Now, cacheOptions);
                 
                 _logger.LogInformation($"已撤销用户 {userId} 的所有令牌");
                 return Task.CompletedTask;

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.DTOs.AuditLog;
 using System.Security.Claims;
@@ -70,7 +71,7 @@ namespace QuickMessage.Modules.Identity.Services
                     RequestPath = requestPath,
                     RequestMethod = requestMethod,
                     Duration = duration,
-                    CreatedAt = DateTime.UtcNow,
+                    CreatedAt = DateTimeUtils.Now,
                     IsSensitive = isSensitive,
                     IsSystemOperation = isSystemOperation,
                     Properties = properties != null ? JsonSerializer.Serialize(properties) : null
@@ -424,7 +425,7 @@ namespace QuickMessage.Modules.Identity.Services
                 using var scope = _serviceProvider.CreateScope();
                 var dbContext = scope.ServiceProvider.GetRequiredService<DbContext>();
 
-                var cutoffDate = DateTime.UtcNow.AddDays(-retentionDays);
+                var cutoffDate = DateTimeUtils.Now.AddDays(-retentionDays);
 
                 var expiredLogs = await dbContext.Set<AuditLog>()
                     .Where(l => l.CreatedAt < cutoffDate && !l.IsSensitive) // 保留敏感日志
@@ -504,7 +505,7 @@ namespace QuickMessage.Modules.Identity.Services
                     .ToDictionaryAsync(g => g.UserName, g => g.Count);
 
                 // 按日期统计（最近30天）
-                var startDate = startTime ?? DateTime.UtcNow.AddDays(-30);
+                var startDate = startTime ?? DateTimeUtils.Now.AddDays(-30);
                 statistics.DailyStatistics = await query
                     .Where(l => l.CreatedAt >= startDate)
                     .GroupBy(l => l.CreatedAt.Date)

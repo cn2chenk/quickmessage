@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuickMessage.Infrastructure.Common.Models;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
@@ -309,7 +310,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                         await _userManager.AddToRolesAsync(user, rolesToAdd);
                     }
                 }
-                user.UpdatedAt = DateTime.UtcNow;
+                user.UpdatedAt = DateTimeUtils.Now;
 
                 var result = await _userManager.UpdateAsync(user);
                 if (!result.Succeeded)
@@ -428,7 +429,7 @@ namespace QuickMessage.Modules.Identity.Controllers
                 }
 
                 user.IsEnabled = request.IsEnabled;
-                user.UpdatedAt = DateTime.UtcNow;
+                user.UpdatedAt = DateTimeUtils.Now;
 
                 var result = await _userManager.UpdateAsync(user);
                 if (!result.Succeeded)

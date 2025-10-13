@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Configuration;
 using QuickMessage.Modules.Identity.DTOs.Auth;
 using QuickMessage.Modules.Identity.Models;
@@ -117,7 +118,7 @@ namespace QuickMessage.Modules.Identity.Services
                 var refreshToken = await _jwtService.GenerateRefreshTokenAsync(user);
 
                 // 更新最后登录时间
-                user.LastLoginAt = DateTime.UtcNow;
+                user.LastLoginAt = DateTimeUtils.Now;
                 await _userManager.UpdateAsync(user);
 
                 // 构建用户信息
@@ -130,7 +131,7 @@ namespace QuickMessage.Modules.Identity.Services
                     Success = true,
                     AccessToken = accessToken,
                     RefreshToken = refreshToken,
-                    ExpiresAt = DateTime.UtcNow.AddHours(1), // 默认1小时过期
+                    ExpiresAt = DateTimeUtils.Now.AddHours(1), // 默认1小时过期
                     User = userInfo
                 };
             }
@@ -296,7 +297,7 @@ namespace QuickMessage.Modules.Identity.Services
                     Success = true,
                     AccessToken = newAccessToken,
                     RefreshToken = newRefreshToken,
-                    ExpiresAt = DateTime.UtcNow.AddHours(1) // 默认1小时过期
+                    ExpiresAt = DateTimeUtils.Now.AddHours(1) // 默认1小时过期
                 };
             }
             catch (Exception ex)

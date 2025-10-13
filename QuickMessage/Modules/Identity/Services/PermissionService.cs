@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Memory;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Permissions;
 using System.Security.Claims;
@@ -219,7 +220,7 @@ namespace QuickMessage.Modules.Identity.Services
 
                 // 序列化权限列表
                 role.Permissions = JsonSerializer.Serialize(permissionNames ?? new List<string>());
-                role.UpdatedAt = DateTime.UtcNow;
+                role.UpdatedAt = DateTimeUtils.Now;
 
                 var result = await _roleManager.UpdateAsync(role);
                 if (!result.Succeeded)
@@ -321,7 +322,7 @@ namespace QuickMessage.Modules.Identity.Services
                 }
 
                 user.ExtraPermissions = JsonSerializer.Serialize(existingPermissions.ToList());
-                user.UpdatedAt = DateTime.UtcNow;
+                user.UpdatedAt = DateTimeUtils.Now;
 
                 var result = await _userManager.UpdateAsync(user);
                 if (!result.Succeeded)
@@ -371,7 +372,7 @@ namespace QuickMessage.Modules.Identity.Services
                 var remainingPermissions = existingPermissions.Where(p => !permissionsToRemove.Contains(p)).ToList();
 
                 user.ExtraPermissions = JsonSerializer.Serialize(remainingPermissions);
-                user.UpdatedAt = DateTime.UtcNow;
+                user.UpdatedAt = DateTimeUtils.Now;
 
                 var result = await _userManager.UpdateAsync(user);
                 if (!result.Succeeded)

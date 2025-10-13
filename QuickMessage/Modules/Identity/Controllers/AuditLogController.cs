@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuickMessage.Infrastructure.Common.Models;
+using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Attributes;
 using QuickMessage.Modules.Identity.DTOs.AuditLog;
 using QuickMessage.Modules.Identity.Models;
@@ -327,16 +328,16 @@ namespace QuickMessage.Modules.Identity.Controllers
                 }
 
                 var bytes = System.Text.Encoding.UTF8.GetBytes(csvContent);
-                var fileResult = File(bytes, "text/csv", $"audit_logs_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+                var fileResult = File(bytes, "text/csv", $"audit_logs_{DateTimeUtils.Now:yyyyMMdd_HHmmss}.csv");
                 
                 // 对于文件下载，我们需要特殊处理，因为ApiResponse包装会影响文件下载
                 // 这里我们可以返回一个包含文件信息的ApiResponse
                 return Ok(ApiResponse<object>.Success(new
                 {
-                    fileName = $"audit_logs_{DateTime.Now:yyyyMMdd_HHmmss}.csv",
+                    fileName = $"audit_logs_{DateTimeUtils.Now:yyyyMMdd_HHmmss}.csv",
                     contentType = "text/csv",
                     fileSize = bytes.Length,
-                    downloadUrl = $"/api/auditlog/download/{DateTime.Now:yyyyMMdd_HHmmss}" // 假设有下载端点
+                    downloadUrl = $"/api/auditlog/download/{DateTimeUtils.Now:yyyyMMdd_HHmmss}" // 假设有下载端点
                 }, "审计日志导出成功"));
             }
             catch (Exception ex)
