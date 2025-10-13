@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using QuickMessage.Infrastructure.Database;
+using QuickMessage.Modules.Identity.Extensions;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. 注册主数据库上下文
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// 2. 注册 Identity 模块（使用模块化数据库上下文）
+// 方式1：使用连接字符串（推荐）
+builder.Services.AddIdentityModule(builder.Configuration.GetConnectionString("DefaultConnection"));
+
+// 方式2：使用自定义配置
+// builder.Services.AddIdentityModule(options =>
+//     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// 方式3：使用现有的主数据库上下文（如果所有表都在同一个数据库中）
+// builder.Services.AddIdentityModule<ApplicationDbContext>();
+
+// 3. 注册认证
+builder.Services.AddAuthentication()
+    .AddJwtBearer(options =>
+    {
+        // JWT配置
+        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            // 配置参数...
+        };
+    });
+
+// 4. 添加控制器
+builder.Services.AddControllers();
+
+// 5. 添加Swagger
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+var app = builder.Build();
+
+// 6. 配置HTTP请求管道
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+
+// 7. 使用认证和授权
+app.UseAuthentication();
+app.UseAuthorization();
+
+// 8. 映射控制器
+app.MapControllers();
+
+// 9. 运行应用
+app.Run();

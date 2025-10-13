@@ -1,5 +1,8 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using QuickMessage.Infrastructure.Database;
+using QuickMessage.Modules.Identity.Data;
 using QuickMessage.Modules.Identity.Models;
 using QuickMessage.Modules.Identity.Services;
 
@@ -18,7 +21,58 @@ namespace QuickMessage.Modules.Identity.Extensions
         /// <typeparam name="TContext">数据库上下文类型</typeparam>
         /// <param name="services">服务集合</param>
         /// <returns>服务集合</returns>
+        /// <summary>
+        /// 注册完整的身份认证模块（使用模块化数据库上下文）
+        /// </summary>
+        /// <param name="services">服务集合</param>
+        /// <param name="connectionString">数据库连接字符串</param>
+        /// <returns>服务集合</returns>
+        public static IServiceCollection AddIdentityModule(this IServiceCollection services, string connectionString)
+        {
+            // 1. 注册 Identity 模块数据库上下文
+            services.AddModuleDbContext<IdentityDbContext>(connectionString);
+
+            // 2. 注册其他服务
+            return services.AddIdentityModuleCore<IdentityDbContext>();
+        }
+
+        /// <summary>
+        /// 注册完整的身份认证模块（使用自定义配置）
+        /// </summary>
+        /// <param name="services">服务集合</param>
+        /// <param name="optionsAction">数据库上下文配置选项</param>
+        /// <returns>服务集合</returns>
+        public static IServiceCollection AddIdentityModule(
+            this IServiceCollection services,
+            Action<DbContextOptionsBuilder> optionsAction)
+        {
+            // 1. 注册 Identity 模块数据库上下文
+            services.AddModuleDbContext<IdentityDbContext>(optionsAction);
+
+            // 2. 注册其他服务
+            return services.AddIdentityModuleCore<IdentityDbContext>();
+        }
+
+        /// <summary>
+        /// 注册完整的身份认证模块（使用现有数据库上下文）
+        /// </summary>
+        /// <typeparam name="TContext">数据库上下文类型</typeparam>
+        /// <param name="services">服务集合</param>
+        /// <returns>服务集合</returns>
         public static IServiceCollection AddIdentityModule<TContext>(this IServiceCollection services)
+            where TContext : DbContext
+        {
+            // 注册其他服务
+            return services.AddIdentityModuleCore<TContext>();
+        }
+
+        /// <summary>
+        /// 注册身份认证模块核心服务
+        /// </summary>
+        /// <typeparam name="TContext">数据库上下文类型</typeparam>
+        /// <param name="services">服务集合</param>
+        /// <returns>服务集合</returns>
+        private static IServiceCollection AddIdentityModuleCore<TContext>(this IServiceCollection services)
             where TContext : DbContext
         {
             // 1. 配置ASP.NET Core Identity

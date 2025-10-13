@@ -1,11 +1,12 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using QuickMessage.Infrastructure.Database;
 
 namespace QuickMessage.Modules.Identity.Models;
 
 /// <summary>
 /// 角色实体类，继承自IdentityRole以支持ASP.NET Core Identity功能
 /// </summary>
-public class Role : IdentityRole<string>
+public class Role : IdentityRole<string>, IAuditableEntity
 {
     /// <summary>
     /// 构造函数，初始化角色ID

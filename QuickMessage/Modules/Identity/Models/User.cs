@@ -1,11 +1,12 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using QuickMessage.Infrastructure.Database;
 
 namespace QuickMessage.Modules.Identity.Models;
 
 /// <summary>
 /// 用户实体类，继承自IdentityUser以支持ASP.NET Core Identity功能
 /// </summary>
-public class User : IdentityUser<string>
+public class User : IdentityUser<string>, IAuditableEntity
 {
     /// <summary>
     /// 构造函数，初始化用户ID
