@@ -14,7 +14,7 @@ public class Role : IdentityRole<string>, IAuditableEntity
     /// </summary>
     public Role()
     {
-        Id = Guid.NewGuid().ToString();
+        Id = Data.IdGenerator.RoleId();
         CreatedAt = DateTimeUtils.Now;
     }
 

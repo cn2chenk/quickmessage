@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Infrastructure.Database;
+using QuickMessage.Modules.Identity.Data;
 
 namespace QuickMessage.Modules.Identity.Models;
 
@@ -14,7 +15,7 @@ public class User : IdentityUser<string>, IAuditableEntity
     /// </summary>
     public User()
     {
-        Id = Guid.NewGuid().ToString();
+        Id = Data.IdGenerator.UserId();
         CreatedAt = DateTimeUtils.Now;
     }
 
