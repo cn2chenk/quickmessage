@@ -33,10 +33,14 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
 
     /// <summary>
     /// 配置模块的实体模型
+    /// 此方法将被 ApplicationDbContext 调用
     /// </summary>
     /// <param name="modelBuilder">模型构建器</param>
     public void OnModuleModelCreating(ModelBuilder modelBuilder)
     {
+        // 配置 Identity 基础表（必须调用，否则 Identity 表不会创建）
+        base.OnModelCreating(modelBuilder);
+
         // 配置审计日志
         ConfigureAuditLogs(modelBuilder);
 
@@ -49,13 +53,13 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
 
     /// <summary>
     /// 配置模型创建
+    /// 注意：当使用 ApplicationDbContext 时，此方法不会被调用
+    /// 仅在直接使用 IdentityDbContext 时才会调用
     /// </summary>
-    /// <param name="modelBuilder">模型构建器</param>
+    /// <param name="builder">模型构建器</param>
     protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(builder);
-
-        // 调用模块模型配置
+        // 如果直接使用 IdentityDbContext（不通过 ApplicationDbContext），则调用模块配置
         OnModuleModelCreating(builder);
     }
 
@@ -67,7 +71,7 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
     {
         modelBuilder.Entity<AuditLog>(entity =>
         {
-            entity.ToTable("AuditLogs");
+            entity.ToTable("Identity_AuditLogs"); // 添加模块前缀避免冲突
 
             entity.HasKey(e => e.Id);
 
@@ -167,7 +171,7 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
     {
         modelBuilder.Entity<User>(entity =>
         {
-            entity.ToTable("Users");
+            entity.ToTable("Identity_Users"); // 添加模块前缀
 
             // 配置扩展属性
             entity.Property(e => e.RealName)
@@ -213,6 +217,9 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
             entity.Property(e => e.IsPhoneVerified)
                 .IsRequired();
 
+            entity.Property(e => e.ExtraPermissions)
+                .IsRequired();
+
             entity.Property(e => e.Preferences)
                 .IsRequired(false);
 
@@ -241,7 +248,7 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
     {
         modelBuilder.Entity<Role>(entity =>
         {
-            entity.ToTable("Roles");
+            entity.ToTable("Identity_Roles"); // 添加模块前缀
 
             // 配置扩展属性
             entity.Property(e => e.DisplayName)
@@ -281,6 +288,9 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
             entity.Property(e => e.MaxUserCount)
                 .IsRequired(false);
 
+            entity.Property(e => e.Permissions)
+                .IsRequired();
+
             entity.Property(e => e.ExtendedProperties)
                 .IsRequired(false);
 
@@ -299,5 +309,21 @@ public class IdentityDbContext : IdentityDbContext<User, Role, string>, IModuleD
             entity.HasIndex(e => e.IsEnabled);
             entity.HasIndex(e => e.CreatedAt);
         });
+
+        // 配置 Identity 关联表的表名
+        modelBuilder.Entity<IdentityUserRole<string>>()
+            .ToTable("Identity_UserRoles");
+
+        modelBuilder.Entity<IdentityUserClaim<string>>()
+            .ToTable("Identity_UserClaims");
+
+        modelBuilder.Entity<IdentityUserLogin<string>>()
+            .ToTable("Identity_UserLogins");
+
+        modelBuilder.Entity<IdentityUserToken<string>>()
+            .ToTable("Identity_UserTokens");
+
+        modelBuilder.Entity<IdentityRoleClaim<string>>()
+            .ToTable("Identity_RoleClaims");
     }
 }
