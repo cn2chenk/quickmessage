@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -29,29 +29,26 @@
                         </li>
                     </ul>
                     <ul class="navbar-nav">
-                        @if (User.Identity.IsAuthenticated)
-                        {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="fas fa-user"></i> @User.Identity.Name
-                                </a>
-                                <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                    <li><a class="dropdown-item" href="#" onclick="showProfile()"><i class="fas fa-user-circle"></i> 个人资料</a></li>
-                                    <li><a class="dropdown-item" href="#" onclick="changePassword()"><i class="fas fa-key"></i> 修改密码</a></li>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> 退出登录</a></li>
-                                </ul>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="#" onclick="showLogin()"><i class="fas fa-sign-in-alt"></i> 登录</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" href="#" onclick="showRegister()"><i class="fas fa-user-plus"></i> 注册</a>
-                            </li>
-                        }
+                        <!-- 已登录导航（基于前端令牌判断显示） -->
+                        <li id="nav-user" class="nav-item dropdown" style="display:none;">
+                            <a class="nav-link dropdown-toggle text-dark" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user"></i> <span id="navbarUserName">已登录</span>
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                                <li><a class="dropdown-item" href="#" onclick="showProfile()"><i class="fas fa-user-circle"></i> 个人资料</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="changePassword()"><i class="fas fa-key"></i> 修改密码</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> 退出登录</a></li>
+                            </ul>
+                        </li>
+
+                        <!-- 未登录导航（默认显示） -->
+                        <li id="nav-guest-login" class="nav-item">
+                            <a class="nav-link text-dark" href="#" onclick="showLogin()"><i class="fas fa-sign-in-alt"></i> 登录</a>
+                        </li>
+                        <li id="nav-guest-register" class="nav-item">
+                            <a class="nav-link text-dark" href="#" onclick="showRegister()"><i class="fas fa-user-plus"></i> 注册</a>
+                        </li>
                     </ul>
                 </div>
             </div>
@@ -177,6 +174,51 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script>
+        // 页面加载时根据令牌切换导航显示
+        document.addEventListener('DOMContentLoaded', function () {
+            applyAuthUI();
+        });
+
+        function getAccessToken() {
+            return localStorage.getItem('accessToken');
+        }
+
+        async function applyAuthUI() {
+            const token = getAccessToken();
+            const navUser = document.getElementById('nav-user');
+            const navGuestLogin = document.getElementById('nav-guest-login');
+            const navGuestRegister = document.getElementById('nav-guest-register');
+            const nameSpan = document.getElementById('navbarUserName');
+
+            if (!navUser || !navGuestLogin || !navGuestRegister) return;
+
+            if (token) {
+                try {
+                    const res = await fetch('/api/auth/profile', {
+                        method: 'GET',
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && (data.isSuccess === true)) {
+                            const user = data.data;
+                            const name = (user && (user.userName || user.realName)) || '已登录';
+                            if (nameSpan) nameSpan.textContent = name;
+                            navUser.style.display = '';
+                            navGuestLogin.style.display = 'none';
+                            navGuestRegister.style.display = 'none';
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('获取用户信息失败，用未登录视图展示', e);
+                }
+            }
+            navUser.style.display = 'none';
+            navGuestLogin.style.display = '';
+            navGuestRegister.style.display = '';
+        }
+
         // 登录功能
         function showLogin() {
             $('#loginModal').modal('show');
@@ -209,7 +251,7 @@
                 })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success) {
+                    if (data && (data.isSuccess === true)) {
                         localStorage.removeItem('accessToken');
                         localStorage.removeItem('refreshToken');
                         location.reload();
@@ -246,15 +288,15 @@
                     rememberMe: rememberMe
                 })
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
+            .then(async response => {
+                const data = await response.json();
+                if (response.ok && (data.isSuccess === true || (data.data && data.data.success === true))) {
                     localStorage.setItem('accessToken', data.data.accessToken);
                     localStorage.setItem('refreshToken', data.data.refreshToken);
                     $('#loginModal').modal('hide');
-                    location.reload();
+                    await applyAuthUI(); // 不依赖服务端 Cookie，前端切换视图
                 } else {
-                    alert('登录失败：' + data.message);
+                    alert('登录失败：' + (data.message || '请求错误'));
                 }
             })
             .catch(error => {
@@ -294,7 +336,7 @@
             })
             .then(response => response.json())
             .then(data => {
-                if (data.success) {
+                if (data && (data.isSuccess === true || (data.data && data.data.success === true))) {
                     alert('注册成功！请登录');
                     $('#registerModal').modal('hide');
                     showLogin();

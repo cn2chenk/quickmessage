@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.EntityFrameworkCore;
 using QuickMessage.Infrastructure.Data;
 using QuickMessage.Infrastructure.Database;
 using QuickMessage.Modules.Identity.Data;
 using QuickMessage.Modules.Identity.Extensions;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +37,30 @@ builder.Services.AddIdentityModule<ApplicationDbContext>(builder.Configuration);
 
 builder.Services.AddControllersWithViews();
 
+// 配置 JWT 认证（用于 API 的 [Authorize] 生效）
+var jwtSecret = builder.Configuration["JwtSettings:SecretKey"] ?? "";
+var jwtIssuer = builder.Configuration["JwtSettings:Issuer"] ?? "QuickMessage";
+var jwtAudience = builder.Configuration["JwtSettings:Audience"] ?? "QuickMessage";
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwtIssuer,
+        ValidateAudience = true,
+        ValidAudience = jwtAudience,
+        ValidateLifetime = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+        ClockSkew = TimeSpan.Zero
+    };
+});
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -42,6 +69,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
