@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/QuickMessage/QuickMessage.db
+/QuickMessage/QuickMessage.db-shm
+/QuickMessage/QuickMessage.db-wal
