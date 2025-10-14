@@ -1,30 +1,29 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+ï»¿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuickMessage.Infrastructure.Database;
-using QuickMessage.Modules.Identity.Models;
+using QuickMessage.Modules.Identity.Data;
+using QuickMessage.Modules.Identity.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// »ñÈ¡Á¬½Ó×Ö·û´®
+// è·å–è¿æ¥å­—ç¬¦ä¸²
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
-// 1. ×¢²áÖ÷Êı¾İ¿âÉÏÏÂÎÄ£¨Ö§³Ö Identity£©
+// 1. æ³¨å†Œä¸»æ•°æ®åº“ä¸Šä¸‹æ–‡ï¼ˆç»Ÿä¸€ç®¡ç†æ‰€æœ‰æ¨¡å—ï¼‰
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 
-// 2. ×¢²á Identity ·şÎñ
-builder.Services.AddIdentity<User, Role>(options =>
-{
-    options.Password.RequireDigit = true;
-    options.Password.RequiredLength = 6;
-})
-.AddEntityFrameworkStores<ApplicationDbContext>()
-.AddDefaultTokenProviders();
+// 2. æ³¨å†Œèº«ä»½è®¤è¯æ¨¡å—ï¼ˆä½¿ç”¨å…¨å±€ä¸Šä¸‹æ–‡ï¼‰
+builder.Services.AddIdentityModule<ApplicationDbContext>(builder.Configuration);
 
-// 3. ×¢²áÉí·İÄ£¿éµÄÊı¾İ¿âÉÏÏÂÎÄ
-builder.Services.AddDbContext<IdentityDbContext>(options =>
-    options.UseSqlite(connectionString));
+// 3. æ‰‹åŠ¨æ³¨å†Œ IdentityDbContext ä½œä¸ºæ¨¡å—ä¸Šä¸‹æ–‡ï¼ˆä¾› ApplicationDbContext å‘ç°ï¼‰
+builder.Services.AddScoped<IModuleDbContext>(provider =>
+{
+    var options = new DbContextOptionsBuilder<IdentityDbContext>()
+        .UseSqlite(connectionString)
+        .Options;
+    return new IdentityDbContext(options);
+});
 
 
 builder.Services.AddControllersWithViews();
