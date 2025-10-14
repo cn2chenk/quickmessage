@@ -9,21 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 // 获取连接字符串
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
-// 1. 注册主数据库上下文（统一管理所有模块）
+// 1. 注册主数据库上下文（继承自 IdentityDbContext）
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 
-// 2. 注册身份认证模块（使用全局上下文）
+// 2. 注册 Identity 模块（使用 ApplicationDbContext）
 builder.Services.AddIdentityModule<ApplicationDbContext>(builder.Configuration);
-
-// 3. 手动注册 IdentityDbContext 作为模块上下文（供 ApplicationDbContext 发现）
-builder.Services.AddScoped<IModuleDbContext>(provider =>
-{
-    var options = new DbContextOptionsBuilder<IdentityDbContext>()
-        .UseSqlite(connectionString)
-        .Options;
-    return new IdentityDbContext(options);
-});
 
 
 builder.Services.AddControllersWithViews();
