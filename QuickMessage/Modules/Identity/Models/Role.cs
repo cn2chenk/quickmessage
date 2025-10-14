@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Infrastructure.Database;
 
@@ -41,17 +41,17 @@ public class Role : IdentityRole<string>, IAuditableEntity
     /// <summary>
     /// 角色类型：0-普通角色，1-管理角色，2-系统角色
     /// </summary>
-    public int RoleType { get; set; } = 0;
+    public int? RoleType { get; set; } = 0;
 
     /// <summary>
     /// 角色级别（数值越大级别越高）
     /// </summary>
-    public int Level { get; set; } = 0;
+    public int? Level { get; set; } = 0;
 
     /// <summary>
     /// 角色排序
     /// </summary>
-    public int Sort { get; set; } = 0;
+    public int? Sort { get; set; } = 0;
 
     /// <summary>
     /// 角色图标
@@ -81,7 +81,7 @@ public class Role : IdentityRole<string>, IAuditableEntity
     /// <summary>
     /// 最大用户数量（0表示无限制）
     /// </summary>
-    public int MaxUserCount { get; set; } = 0;
+    public int? MaxUserCount { get; set; } = 0;
 
     /// <summary>
     /// 创建时间

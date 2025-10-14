@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Infrastructure.Database;
 using QuickMessage.Modules.Identity.Data;
@@ -37,7 +37,7 @@ public class User : IdentityUser<string>, IAuditableEntity
     /// <summary>
     /// 性别：0-未知，1-男，2-女
     /// </summary>
-    public int Gender { get; set; } = 0;
+    public int? Gender { get; set; } = 0;
 
     /// <summary>
     /// 生日
