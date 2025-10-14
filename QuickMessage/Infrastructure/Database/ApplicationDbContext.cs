@@ -5,6 +5,7 @@ using QuickMessage.Infrastructure.Common.Utils;
 using QuickMessage.Modules.Identity.Models;
 
 namespace QuickMessage.Infrastructure.Database;
+
 /// <summary>
 /// 应用程序主数据库上下文
 /// 集成所有模块的数据库上下文，并继承 IdentityDbContext 以支持 Identity

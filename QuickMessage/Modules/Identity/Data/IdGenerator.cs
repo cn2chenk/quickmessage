@@ -9,17 +9,17 @@ public static class IdGenerator
     /// userId 前缀
     /// </summary>
     /// <returns></returns>
-    public static string UserId() => $"usr_{Infrastructure.Common.Utils.IdGenerator.GenerateId}";
+    public static string UserId() => $"usr_{Infrastructure.Common.Utils.IdGenerator.GenerateId()}";
 
     /// <summary>
     /// roleId 前缀
     /// </summary>
     /// <returns></returns>
-    public static string RoleId() => $"role_{Infrastructure.Common.Utils.IdGenerator.GenerateId}";
+    public static string RoleId() => $"role_{Infrastructure.Common.Utils.IdGenerator.GenerateId()}";
 
     /// <summary>
     /// alogId 前缀
     /// </summary>
     /// <returns></returns>
-    public static string AuditLogId() => $"alog_{Infrastructure.Common.Utils.IdGenerator.GenerateId}";
+    public static string AuditLogId() => $"alog_{Infrastructure.Common.Utils.IdGenerator.GenerateId()}";
 }
